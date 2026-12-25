@@ -2,7 +2,7 @@
 
 This community plugin lets a user with email permissions compose an HTML
 newsletter and queue it for people who belong to selected ChurchCRM groups.
-Recipients must belong to every selected group. `Partner Active` and
+Recipients come from a selected group. `Partner Active` and
 `Email Active` are selected by default when available.
 
 ## Features
@@ -11,6 +11,7 @@ Recipients must belong to every selected group. `Partner Active` and
 - Subject field
 - Selectable Simple, Announcement, and Church Newsletter layouts that wrap the
   message body
+- Admin-only tools to add, edit, and delete templates, including built-in ones
 - Group selection with recipient matching across every selected group
 - Recipient count and preview before sending
 - Explicit confirmation before queueing
@@ -27,6 +28,9 @@ from `templates/JIC 2017 Newletter/`. Those files provide the email layout,
 banner, brochure link, and footer; the sanitized message body is placed between
 them and appears in both preview and the queued email.
 
+Template management is restricted to ChurchCRM administrators. Templates are
+stored as HTML and JSON files inside the plugin's `templates/` directory.
+
 ## Install
 
 Copy this plugin directory into `src/plugins/community/newsletters/`, then
@@ -39,7 +43,8 @@ directory named `newsletters`.
 
 ## Capabilities
 
-The plugin reads ChurchCRM group memberships and queues email through
-ChurchCRM's mailer. A registry submission should declare `db.read`,
-`email.send`, and `network.inbound`; it does not send to external services or
-write plugin-owned files.
+The plugin reads ChurchCRM group memberships, queues email through ChurchCRM's
+mailer, and lets administrators write template files inside the plugin's
+`templates/` directory. A registry submission should declare `db.read`,
+`email.send`, `network.inbound`, and `fs.write`; it does not send to external
+services or write outside its own directory.

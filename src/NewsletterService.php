@@ -11,61 +11,117 @@ use ChurchCRM\Utils\InputUtils;
 class NewsletterService
 {
     private const DEFAULT_GROUP_NAMES = ['Test'];
-
-    private const TEMPLATES = [
-        'simple' => [
-            'name' => 'Simple',
-            'description' => 'Clean layout with just your message.',
-            'beforeBody' => '<div>',
-            'afterBody' => '</div>',
-        ],
-        'announcement' => [
-            'name' => 'Announcement',
-            'description' => 'Adds an announcement heading and divider.',
-            'beforeBody' => '<div><h2>Announcement</h2><hr>',
-            'afterBody' => '</div>',
-        ],
-        'newsletter' => [
-            'name' => 'Church Newsletter',
-            'description' => 'Adds a newsletter heading and closing note.',
-            'beforeBody' => '<div><h2>Church Newsletter</h2><hr>',
-            'afterBody' => '<hr><p>Thank you for staying connected.</p></div>',
-        ],
-        'jicnewsletter' => [
-            'name' => 'JIC Newsletter',
-            'description' => 'Adds a newsletter heading and closing note.',
-            'beforeBody' => '<div><h2>JIC Newsletter</h2><hr>',
-            'afterBody' => '<hr><p>Thank you for staying connected.</p></div>',
-        ],
-        'jic2017newsletter' => [
-            'name' => 'JIC 2017 Newsletter',
-            'description' => 'Adds a JIC 2017 newsletter heading and closing note.',
-            'templateDirectory' => 'JIC 2017 Newletter',
-            'beforeBodyFile' => 'beforebody.html',
-            'afterBodyFile' => 'afterbody.html',
-        ],
-    ];
+    private const TEMPLATE_METADATA_FILE = 'template.json';
+    private const BEFORE_BODY_FILE = 'beforebody.html';
+    private const AFTER_BODY_FILE = 'afterbody.html';
+    private const MAX_TEMPLATE_PART_BYTES = 100000;
+    private const TEMPLATE_ID_PATTERN = '/^[a-z0-9][a-z0-9-]{0,63}$/';
 
     /**
      * @return list<array{id: string, name: string, description: string}>
      */
     public function getTemplates(): array
     {
-        $templates = [];
-        foreach (self::TEMPLATES as $id => $template) {
-            $templates[] = [
-                'id' => $id,
+        return array_map(
+            static fn (array $template): array => [
+                'id' => $template['id'],
                 'name' => $template['name'],
                 'description' => $template['description'],
-            ];
-        }
-
-        return $templates;
+            ],
+            $this->loadTemplates(),
+        );
     }
 
     public function hasTemplate(string $templateId): bool
     {
-        return isset(self::TEMPLATES[$templateId]);
+        foreach ($this->loadTemplates() as $template) {
+            if ($template['id'] === $templateId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array{id: string, name: string, description: string, beforeBody: string, afterBody: string}
+     */
+    public function getTemplate(string $templateId): array
+    {
+        $template = $this->findTemplate($templateId);
+
+        return [
+            'id' => $template['id'],
+            'name' => $template['name'],
+            'description' => $template['description'],
+            'beforeBody' => $this->readTemplatePart($template['directory'], self::BEFORE_BODY_FILE),
+            'afterBody' => $this->readTemplatePart($template['directory'], self::AFTER_BODY_FILE),
+        ];
+    }
+
+    /**
+     * @return array{id: string, name: string, description: string}
+     */
+    public function createTemplate(string $name, string $description, string $beforeBody, string $afterBody): array
+    {
+        $data = $this->validateTemplateData($name, $description, $beforeBody, $afterBody);
+        $id = 'custom-' . bin2hex(random_bytes(8));
+        $directory = $this->getTemplatesDirectory() . DIRECTORY_SEPARATOR . $id;
+        if (!mkdir($directory, 0750)) {
+            throw new \RuntimeException('The new newsletter template directory could not be created.');
+        }
+
+        $template = ['id' => $id] + $data;
+        $this->writeTemplatePart($directory, self::BEFORE_BODY_FILE, $beforeBody);
+        $this->writeTemplatePart($directory, self::AFTER_BODY_FILE, $afterBody);
+        $this->writeTemplateMetadata($directory, $template);
+
+        return ['id' => $id, 'name' => $data['name'], 'description' => $data['description']];
+    }
+
+    /**
+     * @return array{id: string, name: string, description: string}
+     */
+    public function updateTemplate(string $templateId, string $name, string $description, string $beforeBody, string $afterBody): array
+    {
+        $existing = $this->findTemplate($templateId);
+        $data = $this->validateTemplateData($name, $description, $beforeBody, $afterBody);
+        $template = ['id' => $templateId] + $data;
+
+        $this->writeTemplatePart($existing['directory'], self::BEFORE_BODY_FILE, $beforeBody);
+        $this->writeTemplatePart($existing['directory'], self::AFTER_BODY_FILE, $afterBody);
+        $this->writeTemplateMetadata($existing['directory'], $template);
+
+        return ['id' => $templateId, 'name' => $data['name'], 'description' => $data['description']];
+    }
+
+    public function deleteTemplate(string $templateId): void
+    {
+        $template = $this->findTemplate($templateId);
+        $fileNames = [self::TEMPLATE_METADATA_FILE, self::BEFORE_BODY_FILE, self::AFTER_BODY_FILE];
+        $directoryEntries = scandir($template['directory']);
+        if ($directoryEntries === false) {
+            throw new \RuntimeException('The newsletter template directory could not be inspected.');
+        }
+        $entries = array_diff($directoryEntries, ['.', '..']);
+        if (array_diff($entries, $fileNames) !== []) {
+            throw new \RuntimeException('The newsletter template directory contains unexpected files.');
+        }
+        foreach ($fileNames as $fileName) {
+            $filePath = $template['directory'] . DIRECTORY_SEPARATOR . $fileName;
+            if (is_link($filePath)) {
+                throw new \RuntimeException('Newsletter template files cannot be symbolic links.');
+            }
+        }
+        foreach ($fileNames as $fileName) {
+            $filePath = $template['directory'] . DIRECTORY_SEPARATOR . $fileName;
+            if (file_exists($filePath) && !unlink($filePath)) {
+                throw new \RuntimeException('The newsletter template files could not be deleted.');
+            }
+        }
+        if (!rmdir($template['directory'])) {
+            throw new \RuntimeException('The newsletter template directory is not empty or could not be removed.');
+        }
     }
 
     /**
@@ -150,18 +206,8 @@ class NewsletterService
 
     public function renderPreview(string $subject, string $bodyHtml, string $templateId): string
     {
-        if (!$this->hasTemplate($templateId)) {
-            throw new \InvalidArgumentException('Invalid newsletter template.');
-        }
-
-        $template = self::TEMPLATES[$templateId];
-        $beforeBody = isset($template['beforeBodyFile'])
-            ? $this->readTemplatePart($template['templateDirectory'], $template['beforeBodyFile'])
-            : $template['beforeBody'];
-        $afterBody = isset($template['afterBodyFile'])
-            ? $this->readTemplatePart($template['templateDirectory'], $template['afterBodyFile'])
-            : $template['afterBody'];
-        $messageHtml = $beforeBody . $this->sanitizeBody($bodyHtml) . $afterBody;
+        $template = $this->getTemplate($templateId);
+        $messageHtml = $template['beforeBody'] . $this->sanitizeBody($bodyHtml) . $template['afterBody'];
 
         return (new ComposerEmail(
             'preview@example.test',
@@ -172,11 +218,120 @@ class NewsletterService
         ))->getHtml();
     }
 
+    /**
+     * @return list<array{id: string, name: string, description: string, directory: string}>
+     */
+    private function loadTemplates(): array
+    {
+        $templates = [];
+        $seenIds = [];
+        foreach (new \DirectoryIterator($this->getTemplatesDirectory()) as $entry) {
+            if ($entry->isDot() || !$entry->isDir()) {
+                continue;
+            }
+            if ($entry->isLink()) {
+                throw new \RuntimeException('Newsletter template directories cannot be symbolic links.');
+            }
+
+            $metadataPath = $entry->getPathname() . DIRECTORY_SEPARATOR . self::TEMPLATE_METADATA_FILE;
+            if (!is_file($metadataPath)) {
+                continue;
+            }
+            if (is_link($metadataPath) || !is_readable($metadataPath)) {
+                throw new \RuntimeException('A newsletter template manifest is missing or unreadable.');
+            }
+
+            $metadataJson = file_get_contents($metadataPath);
+            if ($metadataJson === false) {
+                throw new \RuntimeException('A newsletter template manifest could not be read.');
+            }
+            $metadata = json_decode($metadataJson, true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($metadata)
+                || !is_string($metadata['id'] ?? null)
+                || !preg_match(self::TEMPLATE_ID_PATTERN, $metadata['id'])
+                || !is_string($metadata['name'] ?? null)
+                || trim($metadata['name']) === ''
+                || mb_strlen($metadata['name']) > 100
+                || !is_string($metadata['description'] ?? null)
+                || mb_strlen($metadata['description']) > 500
+            ) {
+                throw new \RuntimeException('A newsletter template manifest is invalid.');
+            }
+            if (isset($seenIds[$metadata['id']])) {
+                throw new \RuntimeException('Newsletter template IDs must be unique.');
+            }
+            $seenIds[$metadata['id']] = true;
+            $templates[] = [
+                'id' => $metadata['id'],
+                'name' => $metadata['name'],
+                'description' => $metadata['description'],
+                'directory' => $entry->getPathname(),
+            ];
+        }
+
+        usort($templates, static fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']));
+
+        return $templates;
+    }
+
+    /**
+     * @return array{id: string, name: string, description: string, directory: string}
+     */
+    private function findTemplate(string $templateId): array
+    {
+        foreach ($this->loadTemplates() as $template) {
+            if ($template['id'] === $templateId) {
+                return $template;
+            }
+        }
+
+        throw new \InvalidArgumentException('The requested newsletter template does not exist.');
+    }
+
+    /**
+     * @return array{name: string, description: string}
+     */
+    private function validateTemplateData(string $name, string $description, string $beforeBody, string $afterBody): array
+    {
+        $name = trim($name);
+        $description = trim($description);
+        if ($name === '' || mb_strlen($name) > 100) {
+            throw new \InvalidArgumentException('Template names must be between 1 and 100 characters.');
+        }
+        if (mb_strlen($description) > 500) {
+            throw new \InvalidArgumentException('Template descriptions cannot exceed 500 characters.');
+        }
+        if (strlen($beforeBody) > self::MAX_TEMPLATE_PART_BYTES || strlen($afterBody) > self::MAX_TEMPLATE_PART_BYTES) {
+            throw new \InvalidArgumentException('Each template section must be 100 KB or smaller.');
+        }
+
+        return ['name' => $name, 'description' => $description];
+    }
+
+    private function getTemplatesDirectory(): string
+    {
+        $directory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'templates';
+        $pluginRoot = realpath(dirname(__DIR__));
+        $realDirectory = realpath($directory);
+        $expectedDirectory = $pluginRoot !== false
+            ? $pluginRoot . DIRECTORY_SEPARATOR . 'templates'
+            : false;
+        $matchesExpectedPath = $realDirectory !== false
+            && $expectedDirectory !== false
+            && (DIRECTORY_SEPARATOR === '\\'
+                ? strcasecmp($realDirectory, $expectedDirectory) === 0
+                : $realDirectory === $expectedDirectory);
+        if (!$matchesExpectedPath || !is_dir($directory) || !is_readable($directory)) {
+            throw new \RuntimeException('The newsletter templates directory is missing or unreadable.');
+        }
+
+        return $directory;
+    }
+
     private function readTemplatePart(string $directory, string $fileName): string
     {
-        $filePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'templates'
-            . DIRECTORY_SEPARATOR . $directory . DIRECTORY_SEPARATOR . $fileName;
-        if (!is_file($filePath) || !is_readable($filePath)) {
+        $filePath = $directory . DIRECTORY_SEPARATOR . $fileName;
+        if (is_link($filePath) || !is_file($filePath) || !is_readable($filePath)) {
             throw new \RuntimeException('A configured newsletter template file is missing or unreadable.');
         }
 
@@ -186,5 +341,33 @@ class NewsletterService
         }
 
         return $content;
+    }
+
+    private function writeTemplatePart(string $directory, string $fileName, string $content): void
+    {
+        $filePath = $directory . DIRECTORY_SEPARATOR . $fileName;
+        if (is_link($filePath) || (file_exists($filePath) && !is_file($filePath))) {
+            throw new \RuntimeException('Newsletter template files cannot be symbolic links or special files.');
+        }
+        $written = file_put_contents($filePath, $content, LOCK_EX);
+        if ($written !== strlen($content)) {
+            throw new \RuntimeException('A newsletter template file could not be saved.');
+        }
+    }
+
+    /**
+     * @param array{id: string, name: string, description: string} $template
+     */
+    private function writeTemplateMetadata(string $directory, array $template): void
+    {
+        $metadata = json_encode($template, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $metadataPath = $directory . DIRECTORY_SEPARATOR . self::TEMPLATE_METADATA_FILE;
+        if (is_link($metadataPath) || (file_exists($metadataPath) && !is_file($metadataPath))) {
+            throw new \RuntimeException('The newsletter template manifest cannot be a symbolic link or special file.');
+        }
+        $written = file_put_contents($metadataPath, $metadata, LOCK_EX);
+        if ($written !== strlen($metadata)) {
+            throw new \RuntimeException('The newsletter template manifest could not be saved.');
+        }
     }
 }

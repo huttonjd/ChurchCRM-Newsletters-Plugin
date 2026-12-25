@@ -6,6 +6,7 @@ use ChurchCRM\dto\SystemURLs;
 use ChurchCRM\Plugins\Newsletters\NewsletterService;
 use ChurchCRM\Plugins\Newsletters\NewslettersPlugin;
 use ChurchCRM\Service\EmailQueueService;
+use ChurchCRM\Slim\Middleware\Request\Auth\AdminRoleAuthMiddleware;
 use ChurchCRM\Slim\Middleware\Request\Auth\EmailRoleAuthMiddleware;
 use ChurchCRM\Slim\SlimUtils;
 use ChurchCRM\Utils\InputUtils;
@@ -23,14 +24,92 @@ $newsletterService = new NewsletterService();
 
 $app->get('/newsletters/dashboard', function (Request $request, Response $response) use ($newsletterService): Response {
     $renderer = new PhpRenderer(__DIR__ . '/../views/');
+    $currentUser = AuthenticationManager::getCurrentUser();
 
     return $renderer->render($response, 'dashboard.php', [
         'sRootPath' => SystemURLs::getRootPath(),
         'sPageTitle' => gettext('Newsletters'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
         'templates' => $newsletterService->getTemplates(),
+        'canManageTemplates' => $currentUser !== null && $currentUser->isAdmin(),
     ]);
 })->add(EmailRoleAuthMiddleware::class);
+
+$app->get('/newsletters/api/templates', function (Request $request, Response $response) use ($newsletterService): Response {
+    return SlimUtils::renderJSON($response, $newsletterService->getTemplates());
+})->add(AdminRoleAuthMiddleware::class);
+
+$app->get('/newsletters/api/templates/{id}', function (Request $request, Response $response, array $args) use ($newsletterService): Response {
+    try {
+        return SlimUtils::renderJSON($response, $newsletterService->getTemplate($args['id']));
+    } catch (\InvalidArgumentException $exception) {
+        return SlimUtils::renderErrorJSON($response, $exception->getMessage(), [], 404);
+    }
+})->add(AdminRoleAuthMiddleware::class);
+
+$app->post('/newsletters/api/templates', function (Request $request, Response $response) use ($newsletterService): Response {
+    $input = $request->getParsedBody();
+    if (!is_array($input)
+        || !is_string($input['name'] ?? null)
+        || !is_string($input['description'] ?? null)
+        || !is_string($input['beforeBody'] ?? null)
+        || !is_string($input['afterBody'] ?? null)
+    ) {
+        return SlimUtils::renderErrorJSON($response, gettext('Enter a template name, description, and both HTML sections.'), [], 400);
+    }
+
+    try {
+        $template = $newsletterService->createTemplate(
+            $input['name'],
+            $input['description'],
+            $input['beforeBody'],
+            $input['afterBody'],
+        );
+    } catch (\InvalidArgumentException $exception) {
+        return SlimUtils::renderErrorJSON($response, $exception->getMessage(), [], 400);
+    }
+
+    return SlimUtils::renderJSON($response->withStatus(201), $template);
+})->add(AdminRoleAuthMiddleware::class);
+
+$app->put('/newsletters/api/templates/{id}', function (Request $request, Response $response, array $args) use ($newsletterService): Response {
+    if (!$newsletterService->hasTemplate($args['id'])) {
+        return SlimUtils::renderErrorJSON($response, gettext('The requested newsletter template does not exist.'), [], 404);
+    }
+
+    $input = $request->getParsedBody();
+    if (!is_array($input)
+        || !is_string($input['name'] ?? null)
+        || !is_string($input['description'] ?? null)
+        || !is_string($input['beforeBody'] ?? null)
+        || !is_string($input['afterBody'] ?? null)
+    ) {
+        return SlimUtils::renderErrorJSON($response, gettext('Enter a template name, description, and both HTML sections.'), [], 400);
+    }
+
+    try {
+        $template = $newsletterService->updateTemplate(
+            $args['id'],
+            $input['name'],
+            $input['description'],
+            $input['beforeBody'],
+            $input['afterBody'],
+        );
+    } catch (\InvalidArgumentException $exception) {
+        return SlimUtils::renderErrorJSON($response, $exception->getMessage(), [], 400);
+    }
+
+    return SlimUtils::renderJSON($response, $template);
+})->add(AdminRoleAuthMiddleware::class);
+
+$app->delete('/newsletters/api/templates/{id}', function (Request $request, Response $response, array $args) use ($newsletterService): Response {
+    if (!$newsletterService->hasTemplate($args['id'])) {
+        return SlimUtils::renderErrorJSON($response, gettext('The requested newsletter template does not exist.'), [], 404);
+    }
+    $newsletterService->deleteTemplate($args['id']);
+
+    return SlimUtils::renderJSON($response, ['deleted' => true]);
+})->add(AdminRoleAuthMiddleware::class);
 
 $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($newsletterService): void {
     $group->get('/groups', function (Request $request, Response $response) use ($newsletterService): Response {

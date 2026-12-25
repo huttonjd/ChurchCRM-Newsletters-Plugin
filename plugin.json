@@ -15,7 +15,7 @@
             "parent": "email",
             "label": "Newsletters",
             "url": "/plugins/newsletters/dashboard",
-            "icon": "fa-regular fa-envelope",
+            "icon": "fa-regular fa-newspaper",
             "permission": "bEmailMailto"
         }
     ],
