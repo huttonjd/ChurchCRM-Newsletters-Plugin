@@ -28,7 +28,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             <div class="col">
                 <h2 class="page-title"><?= htmlspecialchars($sPageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
                 <div class="text-secondary mt-1">
-                <?= htmlspecialchars(gettext('Recipients come from a selected group.'), ENT_QUOTES, 'UTF-8') ?>
+                <?= htmlspecialchars(gettext('Recipients come from a selected group in Send tab.'), ENT_QUOTES, 'UTF-8') ?>
                 </div>
             </div>
         </div>
@@ -36,7 +36,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
     <div class="page-body">
         <div id="newsletter-status" class="alert d-none" role="status" aria-live="polite"></div>
-        <ul class="nav nav-tabs mb-3" id="newsletter-sections" role="tablist">
+        <ul class="nav nav-tabs mb-3 bg-white" id="newsletter-sections" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="newsletter-compose-tab" data-bs-toggle="tab"
                         data-bs-target="#newsletter-compose-pane" type="button" role="tab"
@@ -75,7 +75,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                                 <?php foreach ($templates as $template) : ?>
                                     <option value="<?= htmlspecialchars($template['id'], ENT_QUOTES, 'UTF-8') ?>"
                                             data-description="<?= htmlspecialchars($template['description'], ENT_QUOTES, 'UTF-8') ?>"
-                                        <?= $template['id'] === 'simple' ? 'selected' : '' ?>>
+                                        <?= $template['id'] === 'jicnewsletter' ? 'selected' : '' ?>>
                                         <?= htmlspecialchars($template['name'], ENT_QUOTES, 'UTF-8') ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -468,7 +468,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
             const preferred = templates.find((template) => template.id === preferredId)
                 || templates.find((template) => template.id === previousTemplateId)
-                || templates.find((template) => template.id === "simple")
+                || templates.find((template) => template.id === "jicnewsletter")
                 || templates[0];
             if (preferred) {
                 templateInput.value = preferred.id;
