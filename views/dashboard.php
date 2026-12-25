@@ -28,7 +28,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             <div class="col">
                 <h2 class="page-title"><?= htmlspecialchars($sPageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
                 <div class="text-secondary mt-1">
-                    <?= htmlspecialchars(gettext('Recipients must be in both Partner Active and Email Active.'), ENT_QUOTES, 'UTF-8') ?>
+                <?= htmlspecialchars(gettext('Recipients must belong to every selected group.'), ENT_QUOTES, 'UTF-8') ?>
                 </div>
             </div>
         </div>
@@ -41,6 +41,18 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 <p id="newsletter-audience" class="text-secondary" aria-live="polite">
                     <?= htmlspecialchars(gettext('Loading eligible recipient count…'), ENT_QUOTES, 'UTF-8') ?>
                 </p>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label">
+                        <?= htmlspecialchars(gettext('Send to groups'), ENT_QUOTES, 'UTF-8') ?>
+                    </legend>
+                    <div id="newsletter-groups" class="border rounded p-3" aria-live="polite">
+                        <span class="text-secondary"><?= htmlspecialchars(gettext('Loading groups…'), ENT_QUOTES, 'UTF-8') ?></span>
+                    </div>
+                    <div class="form-hint">
+                        <?= htmlspecialchars(gettext('Choose one or more groups. Recipients must belong to every selected group. Partner Active and Email Active are selected by default when available.'), ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                </fieldset>
 
                 <div class="mb-3">
                     <label class="form-label" for="newsletter-subject">
@@ -106,6 +118,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const subjectInput = document.getElementById("newsletter-subject");
     const bodyInput = document.getElementById("newsletter-body");
     const audienceText = document.getElementById("newsletter-audience");
+    const groupsContainer = document.getElementById("newsletter-groups");
     const status = document.getElementById("newsletter-status");
     const previewFrame = document.getElementById("newsletter-preview");
     const previewSummary = document.getElementById("newsletter-preview-summary");
@@ -113,6 +126,8 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const sendButton = document.getElementById("newsletter-send");
     let recipientCount = 0;
     let reviewed = false;
+    let previewRequestId = 0;
+    let audienceRequestId = 0;
 
     const showStatus = (message, isError = false) => {
         status.textContent = message;
@@ -135,28 +150,90 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const getNewsletterInput = () => ({
         subject: subjectInput.value,
         bodyHtml: bodyInput.value,
+        groupIds: Array.from(groupsContainer.querySelectorAll("input:checked"), (input) => input.value),
     });
 
+    const invalidatePreview = () => {
+        previewRequestId++;
+        reviewed = false;
+        sendButton.disabled = true;
+    };
+
     const loadAudience = async () => {
+        const requestId = ++audienceRequestId;
+        const groupIds = getNewsletterInput().groupIds;
+        if (groupIds.length === 0) {
+            recipientCount = 0;
+            audienceText.textContent = "Select at least one group.";
+            audienceText.classList.add("text-danger");
+            return;
+        }
+
         try {
-            const data = await requestJson(`${apiBase}/audience`);
+            const params = new URLSearchParams();
+            groupIds.forEach((id) => params.append("groupIds[]", id));
+            const data = await requestJson(`${apiBase}/audience?${params.toString()}`);
+            if (requestId !== audienceRequestId) {
+                return;
+            }
             recipientCount = data.recipientCount;
             audienceText.textContent = `${recipientCount} eligible recipient(s).`;
             audienceText.classList.remove("text-danger");
         } catch (error) {
+            if (requestId !== audienceRequestId) {
+                return;
+            }
+            audienceText.textContent = error.message;
+            audienceText.classList.add("text-danger");
+        }
+    };
+
+    const loadGroups = async () => {
+        try {
+            const data = await requestJson(`${apiBase}/groups`);
+            const defaultSelectedIds = new Set(data.defaultSelectedIds.map(String));
+            groupsContainer.replaceChildren();
+            if (data.groups.length === 0) {
+                groupsContainer.textContent = "No groups are available.";
+                return;
+            }
+
+            for (const group of data.groups) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "form-check";
+                const input = document.createElement("input");
+                input.className = "form-check-input";
+                input.type = "checkbox";
+                input.id = `newsletter-group-${group.id}`;
+                input.value = group.id;
+                input.checked = defaultSelectedIds.has(String(group.id));
+                const label = document.createElement("label");
+                label.className = "form-check-label";
+                label.htmlFor = input.id;
+                label.textContent = group.name;
+                wrapper.append(input, label);
+                groupsContainer.append(wrapper);
+            }
+
+            await loadAudience();
+        } catch (error) {
+            groupsContainer.textContent = error.message;
             audienceText.textContent = error.message;
             audienceText.classList.add("text-danger");
         }
     };
 
     const loadPreview = async () => {
-        sendButton.disabled = true;
-        reviewed = false;
+        invalidatePreview();
+        const requestId = previewRequestId;
         try {
             const data = await requestJson(`${apiBase}/preview`, {
                 method: "POST",
                 body: JSON.stringify(getNewsletterInput()),
             });
+            if (requestId !== previewRequestId) {
+                return;
+            }
             recipientCount = data.recipientCount;
             previewFrame.srcdoc = data.previewHtml;
             previewSummary.textContent = `${recipientCount} eligible recipient(s) will receive this sanitized preview.`;
@@ -166,18 +243,26 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             sendButton.disabled = !reviewed;
             status.className = "alert d-none";
         } catch (error) {
+            if (requestId !== previewRequestId) {
+                return;
+            }
             previewSummary.textContent = error.message;
             showStatus(error.message, true);
         }
     };
+
+    groupsContainer.addEventListener("change", () => {
+        invalidatePreview();
+        status.className = "alert d-none";
+        loadAudience();
+    });
 
     refreshPreview.addEventListener("click", loadPreview);
     document.getElementById("newsletter-preview-tab").addEventListener("shown.bs.tab", loadPreview);
 
     for (const field of [subjectInput, bodyInput]) {
         field.addEventListener("input", () => {
-            reviewed = false;
-            sendButton.disabled = true;
+            invalidatePreview();
         });
     }
 
@@ -190,7 +275,11 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         try {
             const data = await requestJson(`${apiBase}/send`, {
                 method: "POST",
-                body: JSON.stringify({ ...getNewsletterInput(), confirmed: true }),
+                body: JSON.stringify({
+                    ...getNewsletterInput(),
+                    confirmed: true,
+                    previewedRecipientCount: recipientCount,
+                }),
             });
             showStatus(`Newsletter queued for ${data.queued} recipient(s). ChurchCRM will deliver it through the outgoing email queue.`);
             reviewed = false;
@@ -200,7 +289,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         }
     });
 
-    loadAudience();
+    loadGroups();
 })();
 </script>
 <?php require SystemURLs::getDocumentRoot() . '/Include/Footer.php'; ?>

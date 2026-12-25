@@ -10,37 +10,62 @@ use ChurchCRM\Utils\InputUtils;
 
 class NewsletterService
 {
-    private const TARGET_GROUP_NAMES = ['Partner Active', 'Email Active'];
+    private const DEFAULT_GROUP_NAMES = ['Partner Active', 'Email Active'];
 
     /**
      * @return array{
-     *     missingGroup: ?string,
+     *     groups: list<array{id: int, name: string}>,
+     *     defaultSelectedIds: list<int>
+     * }
+     */
+    public function getGroups(): array
+    {
+        $groups = [];
+        $groupsByName = [];
+        foreach (GroupQuery::create()->orderByName()->find() as $group) {
+            $id = (int) $group->getId();
+            $name = (string) $group->getName();
+            $groups[] = ['id' => $id, 'name' => $name];
+            $groupsByName[$name][] = $id;
+        }
+
+        $defaultSelectedIds = [];
+        foreach (self::DEFAULT_GROUP_NAMES as $name) {
+            if (count($groupsByName[$name] ?? []) === 1) {
+                $defaultSelectedIds[] = $groupsByName[$name][0];
+            }
+        }
+
+        return ['groups' => $groups, 'defaultSelectedIds' => $defaultSelectedIds];
+    }
+
+    /**
+     * @param array<mixed> $groupIds
+     *
+     * @return array{
+     *     error: ?string,
      *     recipients: list<array{personId: ?int, familyId: ?int, name: string, email: string}>,
      *     skipped: list<array{personId: ?int, familyId: ?int, name: string, reason: string}>
      * }
      */
-    public function resolveRecipients(): array
+    public function resolveRecipients(array $groupIds): array
     {
-        $memberSets = [];
-        foreach (self::TARGET_GROUP_NAMES as $groupName) {
-            $matches = GroupQuery::create()->filterByName($groupName)->find();
-            $exactMatches = [];
-            foreach ($matches as $group) {
-                if ($group->getName() === $groupName) {
-                    $exactMatches[] = $group;
-                }
-            }
-            if (count($exactMatches) !== 1) {
-                return [
-                    'missingGroup' => $groupName,
-                    'recipients' => [],
-                    'skipped' => [],
-                ];
-            }
+        $groupIds = EmailComposerService::normalizeIds($groupIds);
+        if ($groupIds === []) {
+            return ['error' => 'no-groups', 'recipients' => [], 'skipped' => []];
+        }
 
+        $availableGroupIds = array_column($this->getGroups()['groups'], 'id');
+        $invalidGroupIds = array_diff($groupIds, $availableGroupIds);
+        if ($invalidGroupIds !== []) {
+            return ['error' => 'invalid-groups', 'recipients' => [], 'skipped' => []];
+        }
+
+        $memberSets = [];
+        foreach ($groupIds as $groupId) {
             $memberIds = [];
             $memberships = Person2group2roleP2g2rQuery::create()
-                ->filterByGroupId((int) $exactMatches[0]->getId())
+                ->filterByGroupId($groupId)
                 ->find();
             foreach ($memberships as $membership) {
                 $memberIds[(int) $membership->getPersonId()] = true;
@@ -48,11 +73,15 @@ class NewsletterService
             $memberSets[] = $memberIds;
         }
 
-        $matchingPersonIds = array_keys(array_intersect_key($memberSets[0], $memberSets[1]));
+        $matchingMembers = array_shift($memberSets);
+        foreach ($memberSets as $memberSet) {
+            $matchingMembers = array_intersect_key($matchingMembers, $memberSet);
+        }
+        $matchingPersonIds = array_keys($matchingMembers);
         $resolved = (new EmailComposerService())->resolveRecipients($matchingPersonIds, []);
 
         return [
-            'missingGroup' => null,
+            'error' => null,
             'recipients' => $resolved['recipients'],
             'skipped' => $resolved['skipped'],
         ];

@@ -1,13 +1,15 @@
 # ChurchCRM Newsletters
 
 This community plugin lets a user with email permissions compose an HTML
-newsletter and queue it for people who belong to both the `Partner Active` and
-`Email Active` groups.
+newsletter and queue it for people who belong to selected ChurchCRM groups.
+Recipients must belong to every selected group. `Partner Active` and
+`Email Active` are selected by default when available.
 
 ## Features
 
 - HTML source and preview tabs
 - Subject field
+- Group selection with recipient matching across every selected group
 - Recipient count and preview before sending
 - Explicit confirmation before queueing
 - Uses ChurchCRM's recipient resolver and email queue, which honor do-not-email

@@ -32,15 +32,16 @@ $app->get('/newsletters/dashboard', function (Request $request, Response $respon
 })->add(EmailRoleAuthMiddleware::class);
 
 $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($newsletterService): void {
+    $group->get('/groups', function (Request $request, Response $response) use ($newsletterService): Response {
+        return SlimUtils::renderJSON($response, $newsletterService->getGroups());
+    });
+
     $group->get('/audience', function (Request $request, Response $response) use ($newsletterService): Response {
-        $audience = $newsletterService->resolveRecipients();
-        if ($audience['missingGroup'] !== null) {
-            return SlimUtils::renderErrorJSON(
-                $response,
-                sprintf(gettext('Exactly one group named "%s" must exist.'), $audience['missingGroup']),
-                [],
-                409,
-            );
+        $query = $request->getQueryParams();
+        $groupIds = is_array($query['groupIds'] ?? null) ? $query['groupIds'] : [];
+        $audience = $newsletterService->resolveRecipients($groupIds);
+        if ($audience['error'] !== null) {
+            return SlimUtils::renderErrorJSON($response, gettext('Select one or more valid groups.'), [], 400);
         }
 
         $skippedCounts = [];
@@ -69,14 +70,10 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
             return SlimUtils::renderErrorJSON($response, gettext('The subject or message is too long.'), [], 413);
         }
 
-        $audience = $newsletterService->resolveRecipients();
-        if ($audience['missingGroup'] !== null) {
-            return SlimUtils::renderErrorJSON(
-                $response,
-                sprintf(gettext('Exactly one group named "%s" must exist.'), $audience['missingGroup']),
-                [],
-                409,
-            );
+        $groupIds = is_array($input['groupIds'] ?? null) ? $input['groupIds'] : [];
+        $audience = $newsletterService->resolveRecipients($groupIds);
+        if ($audience['error'] !== null) {
+            return SlimUtils::renderErrorJSON($response, gettext('Select one or more valid groups.'), [], 400);
         }
 
         return SlimUtils::renderJSON($response, [
@@ -103,18 +100,22 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
             return SlimUtils::renderErrorJSON($response, gettext('ChurchCRM email sending is disabled.'), [], 503);
         }
 
-        $audience = $newsletterService->resolveRecipients();
-        if ($audience['missingGroup'] !== null) {
-            return SlimUtils::renderErrorJSON(
-                $response,
-                sprintf(gettext('Exactly one group named "%s" must exist.'), $audience['missingGroup']),
-                [],
-                409,
-            );
+        $groupIds = is_array($input['groupIds'] ?? null) ? $input['groupIds'] : [];
+        $audience = $newsletterService->resolveRecipients($groupIds);
+        if ($audience['error'] !== null) {
+            return SlimUtils::renderErrorJSON($response, gettext('Select one or more valid groups.'), [], 400);
         }
         $recipientCount = count($audience['recipients']);
         if ($recipientCount === 0) {
-            return SlimUtils::renderErrorJSON($response, gettext('There are no eligible recipients in both groups.'), [], 400);
+            return SlimUtils::renderErrorJSON($response, gettext('There are no eligible recipients in all selected groups.'), [], 400);
+        }
+        if (!is_int($input['previewedRecipientCount'] ?? null) || $input['previewedRecipientCount'] !== $recipientCount) {
+            return SlimUtils::renderErrorJSON(
+                $response,
+                gettext('The recipient count changed. Refresh the preview and confirm again.'),
+                [],
+                409,
+            );
         }
         $currentUser = AuthenticationManager::getCurrentUser();
         $batch = (new EmailQueueService())->enqueue(
