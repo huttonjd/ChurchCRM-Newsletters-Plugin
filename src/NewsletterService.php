@@ -10,7 +10,7 @@ use ChurchCRM\Utils\InputUtils;
 
 class NewsletterService
 {
-    private const DEFAULT_GROUP_NAMES = ['Partner Active', 'Email Active'];
+    private const DEFAULT_GROUP_NAMES = ['Test'];
 
     /**
      * @return array{
