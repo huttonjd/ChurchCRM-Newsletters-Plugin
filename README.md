@@ -9,6 +9,8 @@ Recipients must belong to every selected group. `Partner Active` and
 
 - HTML source and preview tabs
 - Subject field
+- Selectable Simple, Announcement, and Church Newsletter layouts that wrap the
+  message body
 - Group selection with recipient matching across every selected group
 - Recipient count and preview before sending
 - Explicit confirmation before queueing
@@ -19,6 +21,10 @@ Recipients must belong to every selected group. `Partner Active` and
 
 The HTML body is sanitized by ChurchCRM's HTML Purifier configuration. Only the
 tags and attributes allowed by `InputUtils::sanitizeHTML()` are retained.
+
+The `jic2017newsletter` template reads `beforebody.html` and `afterbody.html`
+from `templates/JIC 2017 Newletter/`. The composed email is the before-body
+file, the sanitized message body, and then the after-body file.
 
 ## Install
 

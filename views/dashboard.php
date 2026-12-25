@@ -55,6 +55,24 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 </fieldset>
 
                 <div class="mb-3">
+                    <label class="form-label" for="newsletter-template">
+                        <?= htmlspecialchars(gettext('Email template'), ENT_QUOTES, 'UTF-8') ?>
+                    </label>
+                    <select class="form-select" id="newsletter-template">
+                        <?php foreach ($templates as $template) : ?>
+                            <option value="<?= htmlspecialchars($template['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-description="<?= htmlspecialchars($template['description'], ENT_QUOTES, 'UTF-8') ?>"
+                                <?= $template['id'] === 'simple' ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($template['name'], ENT_QUOTES, 'UTF-8') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-hint" id="newsletter-template-description">
+                        <?= htmlspecialchars(gettext('Choose a layout. Your HTML message body will be placed inside it.'), ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label" for="newsletter-subject">
                         <?= htmlspecialchars(gettext('Subject'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
@@ -86,7 +104,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                         <textarea class="form-control font-monospace" id="newsletter-body" rows="16"
                                   maxlength="100000" required></textarea>
                         <div class="form-hint">
-                            <?= htmlspecialchars(gettext('Unsafe tags and attributes are removed before preview and queueing.'), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars(gettext('This message is placed inside the selected email template. Unsafe tags and attributes are removed before preview and queueing.'), ENT_QUOTES, 'UTF-8') ?>
                         </div>
                     </div>
                     <div class="tab-pane fade" id="newsletter-preview-pane" role="tabpanel"
@@ -117,6 +135,8 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const apiBase = <?= InputUtils::jsonEncodeForScript($apiBase) ?>;
     const subjectInput = document.getElementById("newsletter-subject");
     const bodyInput = document.getElementById("newsletter-body");
+    const templateInput = document.getElementById("newsletter-template");
+    const templateDescription = document.getElementById("newsletter-template-description");
     const audienceText = document.getElementById("newsletter-audience");
     const groupsContainer = document.getElementById("newsletter-groups");
     const status = document.getElementById("newsletter-status");
@@ -150,6 +170,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const getNewsletterInput = () => ({
         subject: subjectInput.value,
         bodyHtml: bodyInput.value,
+        templateId: templateInput.value,
         groupIds: Array.from(groupsContainer.querySelectorAll("input:checked"), (input) => input.value),
     });
 
@@ -259,6 +280,11 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
     refreshPreview.addEventListener("click", loadPreview);
     document.getElementById("newsletter-preview-tab").addEventListener("shown.bs.tab", loadPreview);
+    templateInput.addEventListener("change", () => {
+        invalidatePreview();
+        templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
+    });
+    templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
 
     for (const field of [subjectInput, bodyInput]) {
         field.addEventListener("input", () => {

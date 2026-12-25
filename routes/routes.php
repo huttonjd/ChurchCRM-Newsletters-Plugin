@@ -28,6 +28,7 @@ $app->get('/newsletters/dashboard', function (Request $request, Response $respon
         'sRootPath' => SystemURLs::getRootPath(),
         'sPageTitle' => gettext('Newsletters'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
+        'templates' => $newsletterService->getTemplates(),
     ]);
 })->add(EmailRoleAuthMiddleware::class);
 
@@ -63,8 +64,12 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
 
         $subject = InputUtils::sanitizeText(is_string($input['subject'] ?? null) ? $input['subject'] : '');
         $bodyHtml = $newsletterService->sanitizeBody(is_string($input['bodyHtml'] ?? null) ? $input['bodyHtml'] : '');
+        $templateId = is_string($input['templateId'] ?? null) ? $input['templateId'] : '';
         if ($subject === '' || $bodyHtml === '') {
             return SlimUtils::renderErrorJSON($response, gettext('Enter a subject and an HTML message before previewing.'), [], 400);
+        }
+        if (!$newsletterService->hasTemplate($templateId)) {
+            return SlimUtils::renderErrorJSON($response, gettext('Choose a valid email template.'), [], 400);
         }
         if (mb_strlen($subject) > 255 || mb_strlen($bodyHtml) > 100000) {
             return SlimUtils::renderErrorJSON($response, gettext('The subject or message is too long.'), [], 413);
@@ -78,7 +83,7 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
 
         return SlimUtils::renderJSON($response, [
             'recipientCount' => count($audience['recipients']),
-            'previewHtml' => $newsletterService->renderPreview($subject, $bodyHtml),
+            'previewHtml' => $newsletterService->renderPreview($subject, $bodyHtml, $templateId),
         ]);
     });
 
@@ -90,8 +95,12 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
 
         $subject = InputUtils::sanitizeText(is_string($input['subject'] ?? null) ? $input['subject'] : '');
         $bodyHtml = $newsletterService->sanitizeBody(is_string($input['bodyHtml'] ?? null) ? $input['bodyHtml'] : '');
+        $templateId = is_string($input['templateId'] ?? null) ? $input['templateId'] : '';
         if ($subject === '' || $bodyHtml === '') {
             return SlimUtils::renderErrorJSON($response, gettext('Enter a subject and an HTML message before queueing.'), [], 400);
+        }
+        if (!$newsletterService->hasTemplate($templateId)) {
+            return SlimUtils::renderErrorJSON($response, gettext('Choose a valid email template.'), [], 400);
         }
         if (mb_strlen($subject) > 255 || mb_strlen($bodyHtml) > 100000) {
             return SlimUtils::renderErrorJSON($response, gettext('The subject or message is too long.'), [], 413);
@@ -121,7 +130,7 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
         $batch = (new EmailQueueService())->enqueue(
             $audience['recipients'],
             $subject,
-            $newsletterService->renderPreview($subject, $bodyHtml),
+            $newsletterService->renderPreview($subject, $bodyHtml, $templateId),
             $currentUser !== null ? (int) $currentUser->getId() : null,
         );
 

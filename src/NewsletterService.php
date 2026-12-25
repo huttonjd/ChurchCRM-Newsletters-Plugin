@@ -12,6 +12,62 @@ class NewsletterService
 {
     private const DEFAULT_GROUP_NAMES = ['Test'];
 
+    private const TEMPLATES = [
+        'simple' => [
+            'name' => 'Simple',
+            'description' => 'Clean layout with just your message.',
+            'beforeBody' => '<div>',
+            'afterBody' => '</div>',
+        ],
+        'announcement' => [
+            'name' => 'Announcement',
+            'description' => 'Adds an announcement heading and divider.',
+            'beforeBody' => '<div><h2>Announcement</h2><hr>',
+            'afterBody' => '</div>',
+        ],
+        'newsletter' => [
+            'name' => 'Church Newsletter',
+            'description' => 'Adds a newsletter heading and closing note.',
+            'beforeBody' => '<div><h2>Church Newsletter</h2><hr>',
+            'afterBody' => '<hr><p>Thank you for staying connected.</p></div>',
+        ],
+        'jicnewsletter' => [
+            'name' => 'JIC Newsletter',
+            'description' => 'Adds a newsletter heading and closing note.',
+            'beforeBody' => '<div><h2>JIC Newsletter</h2><hr>',
+            'afterBody' => '<hr><p>Thank you for staying connected.</p></div>',
+        ],
+        'jic2017newsletter' => [
+            'name' => 'JIC 2017 Newsletter',
+            'description' => 'Adds a JIC 2017 newsletter heading and closing note.',
+            'templateDirectory' => 'JIC 2017 Newletter',
+            'beforeBodyFile' => 'beforebody.html',
+            'afterBodyFile' => 'afterbody.html',
+        ],
+    ];
+
+    /**
+     * @return list<array{id: string, name: string, description: string}>
+     */
+    public function getTemplates(): array
+    {
+        $templates = [];
+        foreach (self::TEMPLATES as $id => $template) {
+            $templates[] = [
+                'id' => $id,
+                'name' => $template['name'],
+                'description' => $template['description'],
+            ];
+        }
+
+        return $templates;
+    }
+
+    public function hasTemplate(string $templateId): bool
+    {
+        return isset(self::TEMPLATES[$templateId]);
+    }
+
     /**
      * @return array{
      *     groups: list<array{id: int, name: string}>,
@@ -92,14 +148,43 @@ class NewsletterService
         return InputUtils::sanitizeHTML($body);
     }
 
-    public function renderPreview(string $subject, string $bodyHtml): string
+    public function renderPreview(string $subject, string $bodyHtml, string $templateId): string
     {
+        if (!$this->hasTemplate($templateId)) {
+            throw new \InvalidArgumentException('Invalid newsletter template.');
+        }
+
+        $template = self::TEMPLATES[$templateId];
+        $beforeBody = isset($template['beforeBodyFile'])
+            ? $this->readTemplatePart($template['templateDirectory'], $template['beforeBodyFile'])
+            : $template['beforeBody'];
+        $afterBody = isset($template['afterBodyFile'])
+            ? $this->readTemplatePart($template['templateDirectory'], $template['afterBodyFile'])
+            : $template['afterBody'];
+        $messageHtml = $beforeBody . $this->sanitizeBody($bodyHtml) . $afterBody;
+
         return (new ComposerEmail(
             'preview@example.test',
             gettext('Newsletter preview'),
             $subject,
             '',
-            $bodyHtml,
+            $messageHtml,
         ))->getHtml();
+    }
+
+    private function readTemplatePart(string $directory, string $fileName): string
+    {
+        $filePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'templates'
+            . DIRECTORY_SEPARATOR . $directory . DIRECTORY_SEPARATOR . $fileName;
+        if (!is_file($filePath) || !is_readable($filePath)) {
+            throw new \RuntimeException('A configured newsletter template file is missing or unreadable.');
+        }
+
+        $content = file_get_contents($filePath);
+        if ($content === false) {
+            throw new \RuntimeException('A configured newsletter template file could not be read.');
+        }
+
+        return $content;
     }
 }
