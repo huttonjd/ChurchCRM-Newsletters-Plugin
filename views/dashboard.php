@@ -1,0 +1,206 @@
+<?php
+use ChurchCRM\dto\SystemURLs;
+use ChurchCRM\Utils\InputUtils;
+
+require SystemURLs::getDocumentRoot() . '/Include/Header.php';
+?>
+<div class="container-xl">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/people/dashboard">
+                    <?= htmlspecialchars(gettext('Home'), ENT_QUOTES, 'UTF-8') ?>
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/plugins/management">
+                    <?= htmlspecialchars(gettext('Plugins'), ENT_QUOTES, 'UTF-8') ?>
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <?= htmlspecialchars(gettext('Newsletters'), ENT_QUOTES, 'UTF-8') ?>
+            </li>
+        </ol>
+    </nav>
+
+    <div class="page-header d-print-none">
+        <div class="row align-items-center">
+            <div class="col">
+                <h2 class="page-title"><?= htmlspecialchars($sPageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
+                <div class="text-secondary mt-1">
+                    <?= htmlspecialchars(gettext('Recipients must be in both Partner Active and Email Active.'), ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-body">
+        <div class="card">
+            <div class="card-body">
+                <div id="newsletter-status" class="alert d-none" role="status" aria-live="polite"></div>
+                <p id="newsletter-audience" class="text-secondary" aria-live="polite">
+                    <?= htmlspecialchars(gettext('Loading eligible recipient count…'), ENT_QUOTES, 'UTF-8') ?>
+                </p>
+
+                <div class="mb-3">
+                    <label class="form-label" for="newsletter-subject">
+                        <?= htmlspecialchars(gettext('Subject'), ENT_QUOTES, 'UTF-8') ?>
+                    </label>
+                    <input class="form-control" id="newsletter-subject" type="text" maxlength="255" required>
+                </div>
+
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="newsletter-html-tab" data-bs-toggle="tab"
+                                data-bs-target="#newsletter-html-pane" type="button" role="tab"
+                                aria-controls="newsletter-html-pane" aria-selected="true">
+                            <?= htmlspecialchars(gettext('HTML'), ENT_QUOTES, 'UTF-8') ?>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="newsletter-preview-tab" data-bs-toggle="tab"
+                                data-bs-target="#newsletter-preview-pane" type="button" role="tab"
+                                aria-controls="newsletter-preview-pane" aria-selected="false">
+                            <?= htmlspecialchars(gettext('Preview'), ENT_QUOTES, 'UTF-8') ?>
+                        </button>
+                    </li>
+                </ul>
+                <div class="tab-content border border-top-0 p-3">
+                    <div class="tab-pane fade show active" id="newsletter-html-pane" role="tabpanel"
+                         aria-labelledby="newsletter-html-tab" tabindex="0">
+                        <label class="form-label" for="newsletter-body">
+                            <?= htmlspecialchars(gettext('HTML message body'), ENT_QUOTES, 'UTF-8') ?>
+                        </label>
+                        <textarea class="form-control font-monospace" id="newsletter-body" rows="16"
+                                  maxlength="100000" required></textarea>
+                        <div class="form-hint">
+                            <?= htmlspecialchars(gettext('Unsafe tags and attributes are removed before preview and queueing.'), ENT_QUOTES, 'UTF-8') ?>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="newsletter-preview-pane" role="tabpanel"
+                         aria-labelledby="newsletter-preview-tab" tabindex="0">
+                        <p id="newsletter-preview-summary" class="text-secondary">
+                            <?= htmlspecialchars(gettext('Preview the sanitized email before queueing.'), ENT_QUOTES, 'UTF-8') ?>
+                        </p>
+                        <iframe id="newsletter-preview" class="w-100 border rounded" height="480" width="800"
+                                title="<?= htmlspecialchars(gettext('Newsletter preview'), ENT_QUOTES, 'UTF-8') ?>" sandbox=""></iframe>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex gap-2">
+                    <button class="btn btn-outline-primary" id="newsletter-refresh-preview" type="button">
+                        <?= htmlspecialchars(gettext('Refresh preview'), ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+                    <button class="btn btn-primary" id="newsletter-send" type="button" disabled>
+                        <?= htmlspecialchars(gettext('Queue newsletter'), ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script nonce="<?= htmlspecialchars(\ChurchCRM\dto\SystemURLs::getCSPNonce(), ENT_QUOTES, 'UTF-8') ?>">
+(() => {
+    const apiBase = <?= InputUtils::jsonEncodeForScript($apiBase) ?>;
+    const subjectInput = document.getElementById("newsletter-subject");
+    const bodyInput = document.getElementById("newsletter-body");
+    const audienceText = document.getElementById("newsletter-audience");
+    const status = document.getElementById("newsletter-status");
+    const previewFrame = document.getElementById("newsletter-preview");
+    const previewSummary = document.getElementById("newsletter-preview-summary");
+    const refreshPreview = document.getElementById("newsletter-refresh-preview");
+    const sendButton = document.getElementById("newsletter-send");
+    let recipientCount = 0;
+    let reviewed = false;
+
+    const showStatus = (message, isError = false) => {
+        status.textContent = message;
+        status.className = `alert ${isError ? "alert-danger" : "alert-success"}`;
+    };
+
+    const requestJson = async (url, options = {}) => {
+        const response = await fetch(url, {
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            ...options,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || data.error || "Request failed.");
+        }
+        return data;
+    };
+
+    const getNewsletterInput = () => ({
+        subject: subjectInput.value,
+        bodyHtml: bodyInput.value,
+    });
+
+    const loadAudience = async () => {
+        try {
+            const data = await requestJson(`${apiBase}/audience`);
+            recipientCount = data.recipientCount;
+            audienceText.textContent = `${recipientCount} eligible recipient(s).`;
+            audienceText.classList.remove("text-danger");
+        } catch (error) {
+            audienceText.textContent = error.message;
+            audienceText.classList.add("text-danger");
+        }
+    };
+
+    const loadPreview = async () => {
+        sendButton.disabled = true;
+        reviewed = false;
+        try {
+            const data = await requestJson(`${apiBase}/preview`, {
+                method: "POST",
+                body: JSON.stringify(getNewsletterInput()),
+            });
+            recipientCount = data.recipientCount;
+            previewFrame.srcdoc = data.previewHtml;
+            previewSummary.textContent = `${recipientCount} eligible recipient(s) will receive this sanitized preview.`;
+            audienceText.textContent = `${recipientCount} eligible recipient(s).`;
+            audienceText.classList.remove("text-danger");
+            reviewed = recipientCount > 0;
+            sendButton.disabled = !reviewed;
+            status.className = "alert d-none";
+        } catch (error) {
+            previewSummary.textContent = error.message;
+            showStatus(error.message, true);
+        }
+    };
+
+    refreshPreview.addEventListener("click", loadPreview);
+    document.getElementById("newsletter-preview-tab").addEventListener("shown.bs.tab", loadPreview);
+
+    for (const field of [subjectInput, bodyInput]) {
+        field.addEventListener("input", () => {
+            reviewed = false;
+            sendButton.disabled = true;
+        });
+    }
+
+    sendButton.addEventListener("click", async () => {
+        if (!reviewed || !window.confirm(`Queue this newsletter for ${recipientCount} eligible recipient(s)?`)) {
+            return;
+        }
+
+        sendButton.disabled = true;
+        try {
+            const data = await requestJson(`${apiBase}/send`, {
+                method: "POST",
+                body: JSON.stringify({ ...getNewsletterInput(), confirmed: true }),
+            });
+            showStatus(`Newsletter queued for ${data.queued} recipient(s). ChurchCRM will deliver it through the outgoing email queue.`);
+            reviewed = false;
+        } catch (error) {
+            showStatus(error.message, true);
+            sendButton.disabled = false;
+        }
+    });
+
+    loadAudience();
+})();
+</script>
+<?php require SystemURLs::getDocumentRoot() . '/Include/Footer.php'; ?>

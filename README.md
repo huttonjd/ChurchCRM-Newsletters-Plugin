@@ -1,0 +1,36 @@
+# ChurchCRM Newsletters
+
+This community plugin lets a user with email permissions compose an HTML
+newsletter and queue it for people who belong to both the `Partner Active` and
+`Email Active` groups.
+
+## Features
+
+- HTML source and preview tabs
+- Subject field
+- Recipient count and preview before sending
+- Explicit confirmation before queueing
+- Uses ChurchCRM's recipient resolver and email queue, which honor do-not-email
+  settings, skip deceased or inactive people, deduplicate addresses, and record
+  email history
+- Queues newsletters for ChurchCRM's bounded background delivery process
+
+The HTML body is sanitized by ChurchCRM's HTML Purifier configuration. Only the
+tags and attributes allowed by `InputUtils::sanitizeHTML()` are retained.
+
+## Install
+
+Copy this plugin directory into `src/plugins/community/newsletters/`, then
+enable **Newsletters** from **Admin → Plugins**. The ChurchCRM email service
+must be configured and enabled for queued newsletters to be delivered.
+
+The URL installer also requires this plugin to be reviewed and listed in the
+ChurchCRM approved-plugin registry. A release ZIP must have a single top-level
+directory named `newsletters`.
+
+## Capabilities
+
+The plugin reads ChurchCRM group memberships and queues email through
+ChurchCRM's mailer. A registry submission should declare `db.read`,
+`email.send`, and `network.inbound`; it does not send to external services or
+write plugin-owned files.

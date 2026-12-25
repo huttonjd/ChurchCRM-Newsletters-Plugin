@@ -1,0 +1,24 @@
+{
+    "id": "newsletters",
+    "name": "Newsletters",
+    "description": "Create and queue HTML newsletters for people in both the Partner Active and Email Active groups.",
+    "version": "1.0.0",
+    "author": "ChurchCRM Community",
+    "type": "community",
+    "minimumCRMVersion": "7.1.0",
+    "mainClass": "ChurchCRM\\Plugins\\Newsletters\\NewslettersPlugin",
+    "dependencies": [],
+    "routesFile": "routes/routes.php",
+    "settings": [],
+    "menuItems": [
+        {
+            "parent": "email",
+            "label": "Newsletters",
+            "url": "/plugins/newsletters/dashboard",
+            "icon": "fa-regular fa-envelope",
+            "permission": "bEmailMailto"
+        }
+    ],
+    "hooks": [],
+    "hasTest": false
+}
