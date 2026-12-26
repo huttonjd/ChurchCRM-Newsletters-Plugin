@@ -49,11 +49,13 @@ class NewslettersPlugin extends AbstractPlugin
             return $menus;
         }
 
+        // 1.Check if user has permission to access the email menu
         $currentUser = AuthenticationManager::getCurrentUser();
         if ($currentUser === null || !$currentUser->isEnabledSecurity('bEmailMailto')) {
             return $menus;
         }
 
+        // 2. Create the Newsletters parent dropdown
         $newslettersMenu = new MenuItem(
             gettext('Newsletters'),
             '',
@@ -61,6 +63,7 @@ class NewslettersPlugin extends AbstractPlugin
             'fa-regular fa-newspaper'
         );
 
+        // 3. Create sub menu items for the Newsletters menu
         $newslettersMenu->addSubMenu(
             new MenuItem(
                 gettext('Send Newsletter'),
@@ -82,12 +85,35 @@ class NewslettersPlugin extends AbstractPlugin
         }
 
         foreach ($menus as $menuKey => $menu) {
-            if (strcasecmp((string) $menuKey, 'Email') === 0
-                || strcasecmp((string) $menuKey, 'Communication') === 0
-            ) {
-                $menu->addSubMenu($newslettersMenu);
-                break;
+            if (strcasecmp((string) $menuKey, 'Communication') !== 0) {
+                continue;
             }
+
+            $communicationMenu = new MenuItem(
+                $menu->getName(),
+                $menu->getURI(),
+                $menu->isVisible(),
+                $menu->getIcon()
+            );
+            foreach ($menu->getCounters() as $counter) {
+                $communicationMenu->addCounter($counter);
+            }
+
+            $inserted = false;
+            foreach ($menu->getSubItems() as $subMenu) {
+                if (!$inserted && $currentUser->isAdmin() && $subMenu->getName() === gettext('Admin')) {
+                    $communicationMenu->addSubMenu($newslettersMenu);
+                    $inserted = true;
+                }
+                $communicationMenu->addSubMenu($subMenu);
+            }
+
+            if (!$inserted) {
+                $communicationMenu->addSubMenu($newslettersMenu);
+            }
+
+            $menus[$menuKey] = $communicationMenu;
+            break;
         }
 
         return $menus;
