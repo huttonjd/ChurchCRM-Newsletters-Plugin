@@ -4,32 +4,7 @@ use ChurchCRM\Utils\InputUtils;
 
 require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 ?>
-<div class="container-xl">
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item">
-                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/people/dashboard">
-                    <?= htmlspecialchars(gettext('Home'), ENT_QUOTES, 'UTF-8') ?>
-                </a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/plugins/newsletters/dashboard">
-                    <?= htmlspecialchars(gettext('Newsletters'), ENT_QUOTES, 'UTF-8') ?>
-                </a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">
-                <?= htmlspecialchars(gettext('Manage email templates'), ENT_QUOTES, 'UTF-8') ?>
-            </li>
-        </ol>
-    </nav>
-
-    <div class="page-header d-print-none">
-        <div class="row align-items-center">
-            <div class="col">
-                <h2 class="page-title"><?= htmlspecialchars($sPageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
-            </div>
-        </div>
-    </div>
+<div class="container-xl">    
 
     <div class="page-body">
         <div id="newsletter-template-status" class="alert d-none" role="status" aria-live="polite"></div>

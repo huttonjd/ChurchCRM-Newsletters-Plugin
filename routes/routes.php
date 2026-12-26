@@ -27,7 +27,7 @@ $app->get('/newsletters/dashboard', function (Request $request, Response $respon
 
     return $renderer->render($response, 'dashboard.php', [
         'sRootPath' => SystemURLs::getRootPath(),
-        'sPageTitle' => gettext('Newsletters'),
+        'sPageTitle' => gettext('Send Newsletter'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
         'templates' => $newsletterService->getTemplates(),
     ]);
@@ -38,7 +38,7 @@ $app->get('/newsletters/templates', function (Request $request, Response $respon
 
     return $renderer->render($response, 'templates.php', [
         'sRootPath' => SystemURLs::getRootPath(),
-        'sPageTitle' => gettext('Manage email templates'),
+        'sPageTitle' => gettext('Manage Templates'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
         'templates' => $newsletterService->getTemplates(),
     ]);
@@ -154,7 +154,7 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
         $bodyHtml = $newsletterService->sanitizeBody(is_string($input['bodyHtml'] ?? null) ? $input['bodyHtml'] : '');
         $templateId = is_string($input['templateId'] ?? null) ? $input['templateId'] : '';
         if ($bodyHtml === '') {
-            return SlimUtils::renderErrorJSON($response, gettext('Enter an HTML message before previewing.'), [], 400);
+           //return SlimUtils::renderErrorJSON($response, gettext('Enter an HTML message before previewing.'), [], 400);
         }
         if (!$newsletterService->hasTemplate($templateId)) {
             return SlimUtils::renderErrorJSON($response, gettext('Choose a valid email template.'), [], 400);

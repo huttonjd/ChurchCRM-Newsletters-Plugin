@@ -27,36 +27,12 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     #newsletter-sections .step-item.active .step-item-button {
         font-weight: 600;
     }
+
+    .steps-counter {
+    --tblr-steps-dot-size: 2.5rem;
+    }
 </style>
 <div class="container-xl">
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item">
-                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/people/dashboard">
-                    <?= htmlspecialchars(gettext('Home'), ENT_QUOTES, 'UTF-8') ?>
-                </a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="<?= htmlspecialchars(SystemURLs::getRootPath(), ENT_QUOTES, 'UTF-8') ?>/plugins/management">
-                    <?= htmlspecialchars(gettext('Plugins'), ENT_QUOTES, 'UTF-8') ?>
-                </a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">
-                <?= htmlspecialchars(gettext('Newsletters'), ENT_QUOTES, 'UTF-8') ?>
-            </li>
-        </ol>
-    </nav>
-
-    <div class="page-header d-print-none">
-        <div class="row align-items-center">
-            <div class="col">
-                <h2 class="page-title"><?= htmlspecialchars($sPageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
-                <div class="text-secondary mt-1">
-                <?= htmlspecialchars(gettext('Recipients come from a selected group in Send tab.'), ENT_QUOTES, 'UTF-8') ?>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div class="page-body">
         <div id="newsletter-status" class="alert d-none" role="status" aria-live="polite"></div>
