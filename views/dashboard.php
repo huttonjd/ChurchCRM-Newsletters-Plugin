@@ -141,7 +141,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                             <div class="tab-pane fade" id="newsletter-compose-preview-pane" role="tabpanel"
                                  aria-labelledby="newsletter-compose-preview-tab" tabindex="0">
                                 <p id="newsletter-compose-preview-summary" class="text-secondary">
-                                    <?= htmlspecialchars(gettext('Preview the sanitized email before queueing.'), ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars(gettext('Previewing of the email'), ENT_QUOTES, 'UTF-8') ?>
                                 </p>
                                 <iframe id="newsletter-compose-preview" class="w-100 border rounded" height="480" width="800"
                                         title="<?= htmlspecialchars(gettext('Newsletter preview'), ENT_QUOTES, 'UTF-8') ?>" sandbox=""></iframe>
@@ -181,7 +181,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
                         <h3><?= htmlspecialchars(gettext('Email preview'), ENT_QUOTES, 'UTF-8') ?></h3>
                         <p id="newsletter-send-preview-summary" class="text-secondary">
-                            <?= htmlspecialchars(gettext('Review the final email before queueing.'), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars(gettext('Review the final email before sending.'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                         <iframe id="newsletter-send-preview" class="w-100 border rounded" height="480" width="800"
                                 title="<?= htmlspecialchars(gettext('Read-only newsletter preview'), ENT_QUOTES, 'UTF-8') ?>" sandbox=""></iframe>
@@ -348,10 +348,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             recipientCount = data.recipientCount;
             previewFrames.forEach((frame) => {
                 frame.srcdoc = data.previewHtml;
-            });
-            previewSummaries.forEach((summary) => {
-                summary.textContent = `${recipientCount} eligible recipient(s) will receive this preview.`;
-            });
+            });          
             audienceText.textContent = `${recipientCount} eligible recipient(s).`;
             audienceText.classList.remove("text-danger");
             reviewed = recipientCount > 0;
