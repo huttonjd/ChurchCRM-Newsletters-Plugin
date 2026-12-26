@@ -24,16 +24,25 @@ $newsletterService = new NewsletterService();
 
 $app->get('/newsletters/dashboard', function (Request $request, Response $response) use ($newsletterService): Response {
     $renderer = new PhpRenderer(__DIR__ . '/../views/');
-    $currentUser = AuthenticationManager::getCurrentUser();
 
     return $renderer->render($response, 'dashboard.php', [
         'sRootPath' => SystemURLs::getRootPath(),
         'sPageTitle' => gettext('Newsletters'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
         'templates' => $newsletterService->getTemplates(),
-        'canManageTemplates' => $currentUser !== null && $currentUser->isAdmin(),
     ]);
 })->add(EmailRoleAuthMiddleware::class);
+
+$app->get('/newsletters/templates', function (Request $request, Response $response) use ($newsletterService): Response {
+    $renderer = new PhpRenderer(__DIR__ . '/../views/');
+
+    return $renderer->render($response, 'templates.php', [
+        'sRootPath' => SystemURLs::getRootPath(),
+        'sPageTitle' => gettext('Manage email templates'),
+        'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
+        'templates' => $newsletterService->getTemplates(),
+    ]);
+})->add(AdminRoleAuthMiddleware::class);
 
 $app->get('/newsletters/api/templates', function (Request $request, Response $response) use ($newsletterService): Response {
     return SlimUtils::renderJSON($response, $newsletterService->getTemplates());

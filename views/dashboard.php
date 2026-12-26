@@ -4,6 +4,19 @@ use ChurchCRM\Utils\InputUtils;
 
 require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 ?>
+<style nonce="<?= htmlspecialchars(\ChurchCRM\dto\SystemURLs::getCSPNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    #newsletter-sections .step-item-button {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 0.75rem 0.5rem;
+    }
+
+    #newsletter-sections .step-item.active .step-item-button {
+        font-weight: 600;
+    }
+</style>
 <div class="container-xl">
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb mb-0">
@@ -36,30 +49,21 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
     <div class="page-body">
         <div id="newsletter-status" class="alert d-none" role="status" aria-live="polite"></div>
-        <ul class="nav nav-tabs mb-3 bg-white" id="newsletter-sections" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="newsletter-compose-tab" data-bs-toggle="tab"
+        <ul class="steps steps-counter mb-3" id="newsletter-sections" role="tablist">
+            <li class="step-item active" role="presentation">
+                <button class="step-item-button nav-link active" id="newsletter-compose-tab" data-bs-toggle="tab"
                         data-bs-target="#newsletter-compose-pane" type="button" role="tab"
                         aria-controls="newsletter-compose-pane" aria-selected="true">
                     <?= htmlspecialchars(gettext('Compose newsletter'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="newsletter-send-tab" data-bs-toggle="tab"
+            <li class="step-item" role="presentation">
+                <button class="step-item-button nav-link" id="newsletter-send-tab" data-bs-toggle="tab"
                         data-bs-target="#newsletter-send-pane" type="button" role="tab"
                         aria-controls="newsletter-send-pane" aria-selected="false">
                     <?= htmlspecialchars(gettext('Send'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </li>
-            <?php if ($canManageTemplates) : ?>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="newsletter-templates-tab" data-bs-toggle="tab"
-                            data-bs-target="#newsletter-templates-pane" type="button" role="tab"
-                            aria-controls="newsletter-templates-pane" aria-selected="false">
-                        <?= htmlspecialchars(gettext('Manage email templates'), ENT_QUOTES, 'UTF-8') ?>
-                    </button>
-                </li>
-            <?php endif; ?>
         </ul>
 
         <div class="tab-content">
@@ -130,9 +134,10 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                             </div>
                         </div>
 
-                        <div class="mt-3">
-                            <button class="btn btn-outline-primary" id="newsletter-refresh-compose-preview" type="button">
-                                <?= htmlspecialchars(gettext('Refresh preview'), ENT_QUOTES, 'UTF-8') ?>
+                        <div class="mt-4 d-flex justify-content-end">
+                            <button class="btn btn-primary newsletter-step-nav" type="button"
+                                    data-newsletter-tab="#newsletter-send-tab">
+                                <?= htmlspecialchars(gettext('Next'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </div>
                     </div>
@@ -166,81 +171,21 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                         <iframe id="newsletter-send-preview" class="w-100 border rounded" height="480" width="800"
                                 title="<?= htmlspecialchars(gettext('Read-only newsletter preview'), ENT_QUOTES, 'UTF-8') ?>" sandbox=""></iframe>
 
-                        <div class="mt-3 d-flex gap-2">
-                            <button class="btn btn-outline-primary" id="newsletter-refresh-send-preview" type="button">
-                                <?= htmlspecialchars(gettext('Refresh preview'), ENT_QUOTES, 'UTF-8') ?>
-                            </button>
+                        <div class="mt-3">
                             <button class="btn btn-primary" id="newsletter-send" type="button" disabled>
                                 <?= htmlspecialchars(gettext('Queue newsletter'), ENT_QUOTES, 'UTF-8') ?>
+                            </button>
+                        </div>
+                        <div class="mt-4 d-flex justify-content-between">
+                            <button class="btn btn-outline-secondary newsletter-step-nav" type="button"
+                                    data-newsletter-tab="#newsletter-compose-tab">
+                                <?= htmlspecialchars(gettext('Previous'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <?php if ($canManageTemplates) : ?>
-                <div class="tab-pane fade" id="newsletter-templates-pane" role="tabpanel"
-                     aria-labelledby="newsletter-templates-tab" tabindex="0">
-                    <div class="card" id="newsletter-template-manager">
-                        <div class="card-header">
-                            <h3 class="card-title"><?= htmlspecialchars(gettext('Manage email templates'), ENT_QUOTES, 'UTF-8') ?></h3>
-                        </div>
-                        <div class="card-body">
-                            <p class="text-secondary">
-                                <?= htmlspecialchars(gettext('Template changes are shared with newsletter users. Templates contain HTML; preview changes before sending.'), ENT_QUOTES, 'UTF-8') ?>
-                            </p>
-                            <div class="mb-3">
-                                <label class="form-label" for="newsletter-template-edit-select">
-                                    <?= htmlspecialchars(gettext('Select a template to edit'), ENT_QUOTES, 'UTF-8') ?>
-                                </label>
-                                <select class="form-select" id="newsletter-template-edit-select">
-                                    <option value=""><?= htmlspecialchars(gettext('Choose a template…'), ENT_QUOTES, 'UTF-8') ?></option>
-                                    <?php foreach ($templates as $template) : ?>
-                                        <option value="<?= htmlspecialchars($template['id'], ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($template['name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label" for="newsletter-template-name">
-                                    <?= htmlspecialchars(gettext('Template name'), ENT_QUOTES, 'UTF-8') ?>
-                                </label>
-                                <input class="form-control" id="newsletter-template-name" maxlength="100">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label" for="newsletter-template-description-edit">
-                                    <?= htmlspecialchars(gettext('Description'), ENT_QUOTES, 'UTF-8') ?>
-                                </label>
-                                <input class="form-control" id="newsletter-template-description-edit" maxlength="500">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label" for="newsletter-template-before">
-                                    <?= htmlspecialchars(gettext('Before body HTML'), ENT_QUOTES, 'UTF-8') ?>
-                                </label>
-                                <textarea class="form-control font-monospace" id="newsletter-template-before" rows="8" maxlength="100000"></textarea>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label" for="newsletter-template-after">
-                                    <?= htmlspecialchars(gettext('After body HTML'), ENT_QUOTES, 'UTF-8') ?>
-                                </label>
-                                <textarea class="form-control font-monospace" id="newsletter-template-after" rows="8" maxlength="100000"></textarea>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button class="btn btn-outline-secondary" id="newsletter-template-new" type="button">
-                                    <?= htmlspecialchars(gettext('New template'), ENT_QUOTES, 'UTF-8') ?>
-                                </button>
-                                <button class="btn btn-primary" id="newsletter-template-save" type="button">
-                                    <?= htmlspecialchars(gettext('Create template'), ENT_QUOTES, 'UTF-8') ?>
-                                </button>
-                                <button class="btn btn-outline-danger" id="newsletter-template-delete" type="button" disabled>
-                                    <?= htmlspecialchars(gettext('Delete template'), ENT_QUOTES, 'UTF-8') ?>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -262,10 +207,6 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const previewSummaries = [
         document.getElementById("newsletter-compose-preview-summary"),
         document.getElementById("newsletter-send-preview-summary"),
-    ];
-    const refreshPreviewButtons = [
-        document.getElementById("newsletter-refresh-compose-preview"),
-        document.getElementById("newsletter-refresh-send-preview"),
     ];
     const sendButton = document.getElementById("newsletter-send");
     let recipientCount = 0;
@@ -408,8 +349,19 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         loadAudience();
     });
 
-    refreshPreviewButtons.forEach((button) => {
-        button.addEventListener("click", loadPreview);
+    document.querySelectorAll("#newsletter-sections [data-bs-toggle=\"tab\"]").forEach((tab) => {
+        tab.addEventListener("shown.bs.tab", () => {
+            document.querySelectorAll("#newsletter-sections .step-item").forEach((step) => {
+                step.classList.remove("active");
+            });
+            tab.closest(".step-item").classList.add("active");
+        });
+    });
+    document.querySelectorAll(".newsletter-step-nav").forEach((button) => {
+        button.addEventListener("click", () => {
+            const tab = document.querySelector(button.dataset.newsletterTab);
+            bootstrap.Tab.getOrCreateInstance(tab).show();
+        });
     });
     document.getElementById("newsletter-compose-preview-tab").addEventListener("shown.bs.tab", loadPreview);
     document.getElementById("newsletter-send-tab").addEventListener("shown.bs.tab", loadPreview);
@@ -418,128 +370,6 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
     });
     templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
-
-    const templateManager = document.getElementById("newsletter-template-manager");
-    if (templateManager) {
-        const editSelect = document.getElementById("newsletter-template-edit-select");
-        const nameInput = document.getElementById("newsletter-template-name");
-        const descriptionInput = document.getElementById("newsletter-template-description-edit");
-        const beforeInput = document.getElementById("newsletter-template-before");
-        const afterInput = document.getElementById("newsletter-template-after");
-        const newButton = document.getElementById("newsletter-template-new");
-        const saveButton = document.getElementById("newsletter-template-save");
-        const deleteButton = document.getElementById("newsletter-template-delete");
-        let editingTemplateId = null;
-
-        const clearTemplateEditor = () => {
-            editingTemplateId = null;
-            editSelect.value = "";
-            nameInput.value = "";
-            descriptionInput.value = "";
-            beforeInput.value = "";
-            afterInput.value = "";
-            saveButton.textContent = "Create template";
-            deleteButton.disabled = true;
-        };
-
-        const loadTemplateForEditing = async (templateId) => {
-            const template = await requestJson(`${apiBase}/templates/${encodeURIComponent(templateId)}`);
-            editingTemplateId = template.id;
-            editSelect.value = template.id;
-            nameInput.value = template.name;
-            descriptionInput.value = template.description;
-            beforeInput.value = template.beforeBody;
-            afterInput.value = template.afterBody;
-            saveButton.textContent = "Save changes";
-            deleteButton.disabled = false;
-        };
-
-        const refreshTemplateLists = async (preferredId = "") => {
-            const templates = await requestJson(`${apiBase}/templates`);
-            const previousTemplateId = preferredId || templateInput.value;
-            templateInput.replaceChildren();
-            editSelect.replaceChildren(new Option("Choose a template…", ""));
-            for (const template of templates) {
-                const emailOption = new Option(template.name, template.id);
-                emailOption.dataset.description = template.description;
-                templateInput.add(emailOption);
-                editSelect.add(new Option(template.name, template.id));
-            }
-
-            const preferred = templates.find((template) => template.id === preferredId)
-                || templates.find((template) => template.id === previousTemplateId)
-                || templates.find((template) => template.id === "jicnewsletter")
-                || templates[0];
-            if (preferred) {
-                templateInput.value = preferred.id;
-                templateDescription.textContent = preferred.description;
-            }
-            if (templates.some((template) => template.id === editingTemplateId)) {
-                editSelect.value = editingTemplateId;
-            } else {
-                clearTemplateEditor();
-            }
-            invalidatePreview();
-        };
-
-        editSelect.addEventListener("change", async () => {
-            if (editSelect.value === "") {
-                clearTemplateEditor();
-                return;
-            }
-            try {
-                await loadTemplateForEditing(editSelect.value);
-            } catch (error) {
-                showStatus(error.message, true);
-            }
-        });
-
-        newButton.addEventListener("click", clearTemplateEditor);
-
-        saveButton.addEventListener("click", async () => {
-            const editing = editingTemplateId !== null;
-            const url = editing
-                ? `${apiBase}/templates/${encodeURIComponent(editingTemplateId)}`
-                : `${apiBase}/templates`;
-            try {
-                const template = await requestJson(url, {
-                    method: editing ? "PUT" : "POST",
-                    body: JSON.stringify({
-                        name: nameInput.value,
-                        description: descriptionInput.value,
-                        beforeBody: beforeInput.value,
-                        afterBody: afterInput.value,
-                    }),
-                });
-                await refreshTemplateLists(template.id);
-                await loadTemplateForEditing(template.id);
-                showStatus(`Template "${template.name}" saved.`);
-            } catch (error) {
-                showStatus(error.message, true);
-            }
-        });
-
-        deleteButton.addEventListener("click", async () => {
-            if (editingTemplateId === null
-                || !window.confirm(`Delete the "${nameInput.value}" template? This cannot be undone.`)
-            ) {
-                return;
-            }
-
-            try {
-                await requestJson(`${apiBase}/templates/${encodeURIComponent(editingTemplateId)}`, {
-                    method: "DELETE",
-                });
-                clearTemplateEditor();
-                await refreshTemplateLists();
-                showStatus("Template deleted.");
-            } catch (error) {
-                showStatus(error.message, true);
-            }
-        });
-
-        refreshTemplateLists().catch((error) => showStatus(error.message, true));
-    }
 
     for (const field of [subjectInput, bodyInput]) {
         field.addEventListener("input", () => {

@@ -53,6 +53,13 @@ class NewslettersPlugin extends AbstractPlugin
                 'icon' => 'fa-regular fa-newspaper',
                 'permission' => 'bEmailMailto',
             ],
+            [
+                'parent' => 'email',
+                'label' => gettext('Manage email templates'),
+                'url' => 'plugins/newsletters/templates',
+                'icon' => 'fa-regular fa-envelope',
+                'permission' => 'bAdmin',
+            ],
         ];
     }
 }
