@@ -5,12 +5,23 @@ use ChurchCRM\Utils\InputUtils;
 require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 ?>
 <style nonce="<?= htmlspecialchars(\ChurchCRM\dto\SystemURLs::getCSPNonce(), ENT_QUOTES, 'UTF-8') ?>">
+    #newsletter-sections .step-item {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
     #newsletter-sections .step-item-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 100%;
         border: 0;
         background: transparent;
         color: inherit;
         padding: 0.75rem 0.5rem;
+        text-align: center;
     }
 
     #newsletter-sections .step-item.active .step-item-button {

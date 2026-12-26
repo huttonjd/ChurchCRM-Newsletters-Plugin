@@ -20,9 +20,9 @@
         },
         {
             "parent": "email",
-            "label": "Manage email templates",
+            "label": "Manage Email Templates",
             "url": "/plugins/newsletters/templates",
-            "icon": "fa-regular fa-envelope",
+            "icon": "fa-regular fa-pen-to-square",
             "permission": "bAdmin"
         }
     ],

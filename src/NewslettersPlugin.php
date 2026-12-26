@@ -55,9 +55,9 @@ class NewslettersPlugin extends AbstractPlugin
             ],
             [
                 'parent' => 'email',
-                'label' => gettext('Manage email templates'),
+                'label' => gettext('Manage Email Templates'),
                 'url' => 'plugins/newsletters/templates',
-                'icon' => 'fa-regular fa-envelope',
+                'icon' => 'fa-regular fa-pen-to-square',
                 'permission' => 'bAdmin',
             ],
         ];
