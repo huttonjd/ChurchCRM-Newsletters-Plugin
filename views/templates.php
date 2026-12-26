@@ -15,13 +15,13 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 </p>
                 <div class="mb-3">
                     <label class="form-label" for="newsletter-template-edit-select">
-                        <?= htmlspecialchars(gettext('Select a template to edit'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars(gettext('Select a Template to Edit'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
                     <select class="form-select" id="newsletter-template-edit-select">
                         <option value=""><?= htmlspecialchars(gettext('Choose a template…'), ENT_QUOTES, 'UTF-8') ?></option>
                         <?php foreach ($templates as $template) : ?>
                             <option value="<?= htmlspecialchars($template['id'], ENT_QUOTES, 'UTF-8') ?>">
-                                <?= htmlspecialchars($template['name'], ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($template['name'] . ($template['isDefault'] ? ' (' . gettext('Default') . ')' : ''), ENT_QUOTES, 'UTF-8') ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -40,13 +40,13 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="newsletter-template-before">
-                        <?= htmlspecialchars(gettext('Before body HTML'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars(gettext('Before Body HTML'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
                     <textarea class="form-control font-monospace" id="newsletter-template-before" rows="8" maxlength="100000"></textarea>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="newsletter-template-after">
-                        <?= htmlspecialchars(gettext('After body HTML'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars(gettext('After Body HTML'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
                     <textarea class="form-control font-monospace" id="newsletter-template-after" rows="8" maxlength="100000"></textarea>
                 </div>
@@ -56,6 +56,9 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                     </button>
                     <button class="btn btn-primary" id="newsletter-template-save" type="button">
                         <?= htmlspecialchars(gettext('Create template'), ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+                    <button class="btn btn-outline-primary" id="newsletter-template-default" type="button" disabled>
+                        <?= htmlspecialchars(gettext('Set as default'), ENT_QUOTES, 'UTF-8') ?>
                     </button>
                     <button class="btn btn-outline-danger" id="newsletter-template-delete" type="button" disabled>
                         <?= htmlspecialchars(gettext('Delete template'), ENT_QUOTES, 'UTF-8') ?>
@@ -77,6 +80,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const afterInput = document.getElementById("newsletter-template-after");
     const newButton = document.getElementById("newsletter-template-new");
     const saveButton = document.getElementById("newsletter-template-save");
+    const defaultButton = document.getElementById("newsletter-template-default");
     const deleteButton = document.getElementById("newsletter-template-delete");
     let editingTemplateId = null;
 
@@ -106,13 +110,14 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         beforeInput.value = "";
         afterInput.value = "";
         saveButton.textContent = "Create template";
+        defaultButton.disabled = true;
         deleteButton.disabled = true;
     };
 
     const refreshTemplateList = (templates) => {
         editSelect.replaceChildren(new Option("Choose a template…", ""));
         for (const template of templates) {
-            editSelect.add(new Option(template.name, template.id));
+            editSelect.add(new Option(template.isDefault ? `${template.name} (Default)` : template.name, template.id));
         }
     };
 
@@ -129,6 +134,8 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             beforeInput.value = template.beforeBody;
             afterInput.value = template.afterBody;
             saveButton.textContent = "Save changes";
+            defaultButton.disabled = template.isDefault;
+            defaultButton.textContent = template.isDefault ? "Default template" : "Set as default";
             deleteButton.disabled = false;
         } catch (error) {
             showStatus(error.message, true);
@@ -157,8 +164,29 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             editSelect.value = template.id;
             editingTemplateId = template.id;
             saveButton.textContent = "Save changes";
+            defaultButton.disabled = template.isDefault;
+            defaultButton.textContent = template.isDefault ? "Default template" : "Set as default";
             deleteButton.disabled = false;
             showStatus(`Template "${template.name}" saved.`);
+        } catch (error) {
+            showStatus(error.message, true);
+        }
+    });
+
+    defaultButton.addEventListener("click", async () => {
+        if (editingTemplateId === null) {
+            return;
+        }
+        try {
+            const template = await requestJson(`${apiBase}/templates/${encodeURIComponent(editingTemplateId)}/default`, {
+                method: "PUT",
+            });
+            const templates = await requestJson(`${apiBase}/templates`);
+            refreshTemplateList(templates);
+            editSelect.value = template.id;
+            defaultButton.disabled = true;
+            defaultButton.textContent = "Default template";
+            showStatus(`Template "${template.name}" is now the default.`);
         } catch (error) {
             showStatus(error.message, true);
         }

@@ -30,6 +30,7 @@ $app->get('/newsletters/dashboard', function (Request $request, Response $respon
         'sPageTitle' => gettext('Send Newsletter'),
         'apiBase' => rtrim(SystemURLs::getRootPath(), '/') . '/plugins/newsletters/api',
         'templates' => $newsletterService->getTemplates(),
+        'defaultTemplateId' => $newsletterService->getDefaultTemplateId(),
     ]);
 })->add(EmailRoleAuthMiddleware::class);
 
@@ -118,6 +119,22 @@ $app->delete('/newsletters/api/templates/{id}', function (Request $request, Resp
     $newsletterService->deleteTemplate($args['id']);
 
     return SlimUtils::renderJSON($response, ['deleted' => true]);
+})->add(AdminRoleAuthMiddleware::class);
+
+$app->put('/newsletters/api/templates/{id}/default', function (Request $request, Response $response, array $args) use ($newsletterService): Response {
+    if (!$newsletterService->hasTemplate($args['id'])) {
+        return SlimUtils::renderErrorJSON($response, gettext('The requested newsletter template does not exist.'), [], 404);
+    }
+
+    try {
+        $template = $newsletterService->setDefaultTemplate($args['id']);
+    } catch (\RuntimeException $exception) {
+        return SlimUtils::renderErrorJSON($response, $exception->getMessage(), [], 400);
+    } catch (\InvalidArgumentException $exception) {
+        return SlimUtils::renderErrorJSON($response, $exception->getMessage(), [], 400);
+    }
+
+    return SlimUtils::renderJSON($response, $template);
 })->add(AdminRoleAuthMiddleware::class);
 
 $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($newsletterService): void {

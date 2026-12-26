@@ -18,7 +18,7 @@ class NewsletterService
     private const TEMPLATE_ID_PATTERN = '/^[a-z0-9][a-z0-9-]{0,63}$/';
 
     /**
-     * @return list<array{id: string, name: string, description: string}>
+     * @return list<array{id: string, name: string, description: string, isDefault: bool}>
      */
     public function getTemplates(): array
     {
@@ -27,9 +27,56 @@ class NewsletterService
                 'id' => $template['id'],
                 'name' => $template['name'],
                 'description' => $template['description'],
+                'isDefault' => $template['isDefault'],
             ],
             $this->loadTemplates(),
         );
+    }
+
+    public function getDefaultTemplateId(): string
+    {
+        $templates = $this->loadTemplates();
+        foreach ($templates as $template) {
+            if ($template['isDefault']) {
+                return $template['id'];
+            }
+        }
+        foreach ($templates as $template) {
+            if ($template['id'] === 'newsletter') {
+                return $template['id'];
+            }
+        }
+
+        if ($templates !== []) {
+            return $templates[0]['id'];
+        }
+
+        throw new \RuntimeException('No newsletter templates are available.');
+    }
+
+    public function setDefaultTemplate(string $templateId): array
+    {
+        $template = $this->findTemplate($templateId);
+        foreach ($this->loadTemplates() as $candidate) {
+            $isDefault = $candidate['id'] === $templateId;
+            if ($candidate['isDefault'] === $isDefault) {
+                continue;
+            }
+            $metadata = [
+                'id' => $candidate['id'],
+                'name' => $candidate['name'],
+                'description' => $candidate['description'],
+                'isDefault' => $isDefault,
+            ];
+            $this->writeTemplateMetadata($candidate['directory'], $metadata);
+        }
+
+        return [
+            'id' => $template['id'],
+            'name' => $template['name'],
+            'description' => $template['description'],
+            'isDefault' => true,
+        ];
     }
 
     public function hasTemplate(string $templateId): bool
@@ -54,6 +101,7 @@ class NewsletterService
             'id' => $template['id'],
             'name' => $template['name'],
             'description' => $template['description'],
+            'isDefault' => $template['isDefault'],
             'beforeBody' => $this->readTemplatePart($template['directory'], self::BEFORE_BODY_FILE),
             'afterBody' => $this->readTemplatePart($template['directory'], self::AFTER_BODY_FILE),
         ];
@@ -71,12 +119,12 @@ class NewsletterService
             throw new \RuntimeException('The new newsletter template directory could not be created.');
         }
 
-        $template = ['id' => $id] + $data;
+        $template = ['id' => $id] + $data + ['isDefault' => false];
         $this->writeTemplatePart($directory, self::BEFORE_BODY_FILE, $beforeBody);
         $this->writeTemplatePart($directory, self::AFTER_BODY_FILE, $afterBody);
         $this->writeTemplateMetadata($directory, $template);
 
-        return ['id' => $id, 'name' => $data['name'], 'description' => $data['description']];
+        return ['id' => $id, 'name' => $data['name'], 'description' => $data['description'], 'isDefault' => false];
     }
 
     /**
@@ -86,18 +134,24 @@ class NewsletterService
     {
         $existing = $this->findTemplate($templateId);
         $data = $this->validateTemplateData($name, $description, $beforeBody, $afterBody);
-        $template = ['id' => $templateId] + $data;
+        $template = ['id' => $templateId] + $data + ['isDefault' => $existing['isDefault']];
 
         $this->writeTemplatePart($existing['directory'], self::BEFORE_BODY_FILE, $beforeBody);
         $this->writeTemplatePart($existing['directory'], self::AFTER_BODY_FILE, $afterBody);
         $this->writeTemplateMetadata($existing['directory'], $template);
 
-        return ['id' => $templateId, 'name' => $data['name'], 'description' => $data['description']];
+        return [
+            'id' => $templateId,
+            'name' => $data['name'],
+            'description' => $data['description'],
+            'isDefault' => $existing['isDefault'],
+        ];
     }
 
     public function deleteTemplate(string $templateId): void
     {
         $template = $this->findTemplate($templateId);
+        $wasDefault = $template['isDefault'];
         $fileNames = [self::TEMPLATE_METADATA_FILE, self::BEFORE_BODY_FILE, self::AFTER_BODY_FILE];
         $directoryEntries = scandir($template['directory']);
         if ($directoryEntries === false) {
@@ -121,6 +175,12 @@ class NewsletterService
         }
         if (!rmdir($template['directory'])) {
             throw new \RuntimeException('The newsletter template directory is not empty or could not be removed.');
+        }
+        if ($wasDefault) {
+            $remainingTemplates = $this->loadTemplates();
+            if ($remainingTemplates !== []) {
+                $this->setDefaultTemplate($this->getDefaultTemplateId());
+            }
         }
     }
 
@@ -219,7 +279,7 @@ class NewsletterService
     }
 
     /**
-     * @return list<array{id: string, name: string, description: string, directory: string}>
+     * @return list<array{id: string, name: string, description: string, isDefault: bool, directory: string}>
      */
     private function loadTemplates(): array
     {
@@ -265,6 +325,7 @@ class NewsletterService
                 'id' => $metadata['id'],
                 'name' => $metadata['name'],
                 'description' => $metadata['description'],
+                'isDefault' => ($metadata['isDefault'] ?? false) === true,
                 'directory' => $entry->getPathname(),
             ];
         }
@@ -275,7 +336,7 @@ class NewsletterService
     }
 
     /**
-     * @return array{id: string, name: string, description: string, directory: string}
+     * @return array{id: string, name: string, description: string, isDefault: bool, directory: string}
      */
     private function findTemplate(string $templateId): array
     {
@@ -356,7 +417,7 @@ class NewsletterService
     }
 
     /**
-     * @param array{id: string, name: string, description: string} $template
+     * @param array{id: string, name: string, description: string, isDefault: bool} $template
      */
     private function writeTemplateMetadata(string $directory, array $template): void
     {
