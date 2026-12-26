@@ -169,7 +169,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
 
                         <fieldset class="mb-3">
                             <legend class="form-label">
-                                <?= htmlspecialchars(gettext('Send to groups'), ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars(gettext('Send to Group(s)'), ENT_QUOTES, 'UTF-8') ?>
                             </legend>
                             <div id="newsletter-groups" class="border rounded p-3" aria-live="polite">
                                 <span class="text-secondary"><?= htmlspecialchars(gettext('Loading groups…'), ENT_QUOTES, 'UTF-8') ?></span>
