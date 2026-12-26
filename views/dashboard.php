@@ -171,9 +171,9 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                             <legend class="form-label">
                                 <?= htmlspecialchars(gettext('Send to Group(s)'), ENT_QUOTES, 'UTF-8') ?>
                             </legend>
-                            <div id="newsletter-groups" class="border rounded p-3" aria-live="polite">
-                                <span class="text-secondary"><?= htmlspecialchars(gettext('Loading groups…'), ENT_QUOTES, 'UTF-8') ?></span>
-                            </div>
+                            <select id="newsletter-groups" class="form-select" multiple
+                                    aria-label="<?= htmlspecialchars(gettext('Send to Group(s)'), ENT_QUOTES, 'UTF-8') ?>">
+                            </select>
                             <div class="form-hint">
                                 <?= htmlspecialchars(gettext('Choose one or more groups. Recipients come from a selected group. Test is selected by default when available.'), ENT_QUOTES, 'UTF-8') ?>
                             </div>
@@ -250,7 +250,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
         subject: subjectInput.value,
         bodyHtml: bodyInput.value,
         templateId: templateInput.value,
-        groupIds: Array.from(groupsContainer.querySelectorAll("input:checked"), (input) => input.value),
+        groupIds: Array.from(groupsContainer.selectedOptions, (option) => option.value),
     });
 
     const invalidatePreview = () => {
@@ -294,30 +294,41 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             const defaultSelectedIds = new Set(data.defaultSelectedIds.map(String));
             groupsContainer.replaceChildren();
             if (data.groups.length === 0) {
-                groupsContainer.textContent = "No groups are available.";
+                groupsContainer.append(new Option("No groups are available.", ""));
+                groupsContainer.disabled = true;
                 return;
             }
 
             for (const group of data.groups) {
-                const wrapper = document.createElement("div");
-                wrapper.className = "form-check";
-                const input = document.createElement("input");
-                input.className = "form-check-input";
-                input.type = "checkbox";
-                input.id = `newsletter-group-${group.id}`;
-                input.value = group.id;
-                input.checked = defaultSelectedIds.has(String(group.id));
-                const label = document.createElement("label");
-                label.className = "form-check-label";
-                label.htmlFor = input.id;
-                label.textContent = group.name;
-                wrapper.append(input, label);
-                groupsContainer.append(wrapper);
+                const option = new Option(group.name, String(group.id));
+                option.selected = defaultSelectedIds.has(String(group.id));
+                groupsContainer.append(option);
+            }
+
+            if (typeof window.TomSelect !== "undefined" && !groupsContainer.tomselect) {
+                new window.TomSelect(groupsContainer, {
+                    plugins: ["remove_button"],
+                    maxItems: null,
+                    create: false,
+                    placeholder: "Search and select groups...",
+                    onChange: () => {
+                        invalidatePreview();
+                        status.className = "alert d-none";
+                        loadAudience();
+                    },
+                });
+            } else if (!groupsContainer.tomselect) {
+                groupsContainer.addEventListener("change", () => {
+                    invalidatePreview();
+                    status.className = "alert d-none";
+                    loadAudience();
+                });
             }
 
             await loadAudience();
         } catch (error) {
-            groupsContainer.textContent = error.message;
+            groupsContainer.replaceChildren(new Option(error.message, ""));
+            groupsContainer.disabled = true;
             audienceText.textContent = error.message;
             audienceText.classList.add("text-danger");
         }
@@ -356,12 +367,6 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             showStatus(error.message, true);
         }
     };
-
-    groupsContainer.addEventListener("change", () => {
-        invalidatePreview();
-        status.className = "alert d-none";
-        loadAudience();
-    });
 
     document.querySelectorAll("#newsletter-sections [data-bs-toggle=\"tab\"]").forEach((tab) => {
         tab.addEventListener("shown.bs.tab", () => {
