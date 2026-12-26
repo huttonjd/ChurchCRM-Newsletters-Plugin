@@ -23,11 +23,6 @@ Recipients come from a selected group. `Partner Active` and
 The HTML body is sanitized by ChurchCRM's HTML Purifier configuration. Only the
 tags and attributes allowed by `InputUtils::sanitizeHTML()` are retained.
 
-The `jic2017newsletter` template reads `beforebody.html` and `afterbody.html`
-from `templates/JIC 2017 Newletter/`. Those files provide the email layout,
-banner, brochure link, and footer; the sanitized message body is placed between
-them and appears in both preview and the queued email.
-
 Template management is restricted to ChurchCRM administrators. Templates are
 stored as HTML and JSON files inside the plugin's `templates/` directory.
 

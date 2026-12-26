@@ -66,7 +66,7 @@ class NewslettersPlugin extends AbstractPlugin
                 gettext('Send Newsletter'),
                 'plugins/newsletters/dashboard',
                 true,
-                'fa-regular fa-file-lines'
+                'fa-regular fa-paper-plane'
             )
         );
 

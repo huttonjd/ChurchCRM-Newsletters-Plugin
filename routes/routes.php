@@ -153,8 +153,8 @@ $app->group('/newsletters/api', function (RouteCollectorProxy $group) use ($news
         $subject = InputUtils::sanitizeText(is_string($input['subject'] ?? null) ? $input['subject'] : '');
         $bodyHtml = $newsletterService->sanitizeBody(is_string($input['bodyHtml'] ?? null) ? $input['bodyHtml'] : '');
         $templateId = is_string($input['templateId'] ?? null) ? $input['templateId'] : '';
-        if ($subject === '' || $bodyHtml === '') {
-            return SlimUtils::renderErrorJSON($response, gettext('Enter a subject and an HTML message before previewing.'), [], 400);
+        if ($bodyHtml === '') {
+            return SlimUtils::renderErrorJSON($response, gettext('Enter an HTML message before previewing.'), [], 400);
         }
         if (!$newsletterService->hasTemplate($templateId)) {
             return SlimUtils::renderErrorJSON($response, gettext('Choose a valid email template.'), [], 400);

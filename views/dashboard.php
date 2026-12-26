@@ -105,6 +105,9 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                                 <?= htmlspecialchars(gettext('Subject'), ENT_QUOTES, 'UTF-8') ?>
                             </label>
                             <input class="form-control" id="newsletter-subject" type="text" maxlength="255" required>
+                            <div class="form-hint text-danger">
+                                <?= htmlspecialchars(gettext('Subject is required.'), ENT_QUOTES, 'UTF-8') ?>
+                            </div>
                         </div>
 
                         <ul class="nav nav-tabs" role="tablist">
@@ -146,7 +149,8 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                         </div>
 
                         <div class="mt-4 d-flex justify-content-end">
-                            <button class="btn btn-primary newsletter-step-nav" type="button"
+                            <button class="btn btn-primary newsletter-step-nav" id="newsletter-compose-next" type="button"
+                                    disabled
                                     data-newsletter-tab="#newsletter-send-tab">
                                 <?= htmlspecialchars(gettext('Next'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
@@ -211,6 +215,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     const audienceText = document.getElementById("newsletter-audience");
     const groupsContainer = document.getElementById("newsletter-groups");
     const status = document.getElementById("newsletter-status");
+    const composeNextButton = document.getElementById("newsletter-compose-next");
     const previewFrames = [
         document.getElementById("newsletter-compose-preview"),
         document.getElementById("newsletter-send-preview"),
@@ -387,6 +392,10 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
             invalidatePreview();
         });
     }
+    subjectInput.addEventListener("input", () => {
+        composeNextButton.disabled = subjectInput.value.trim() === "";
+    });
+    composeNextButton.disabled = subjectInput.value.trim() === "";
 
     sendButton.addEventListener("click", async () => {
         if (!reviewed || !window.confirm(`Queue this newsletter for ${recipientCount} eligible recipient(s)?`)) {
