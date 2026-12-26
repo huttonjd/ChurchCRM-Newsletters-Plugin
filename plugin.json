@@ -1,7 +1,7 @@
 {
     "id": "newsletters",
     "name": "Newsletters",
-    "description": "Create and queue HTML newsletters for people in both the Partner Active and Email Active groups.",
+    "description": "Create and queue HTML newsletters for people in a selected group.",
     "version": "1.0.0",
     "author": "ChurchCRM Community",
     "type": "community",

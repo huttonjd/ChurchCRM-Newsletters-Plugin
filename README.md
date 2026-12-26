@@ -2,8 +2,7 @@
 
 This community plugin lets a user with email permissions compose an HTML
 newsletter and queue it for people who belong to selected ChurchCRM groups.
-Recipients come from a selected group. `Partner Active` and
-`Email Active` are selected by default when available.
+Recipients come from a selected group. `Test` and selected by default when available.
 
 ## Features
 
