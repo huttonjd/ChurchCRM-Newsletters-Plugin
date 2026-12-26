@@ -9,7 +9,7 @@ Recipients come from a selected group. `Partner Active` and
 
 - HTML source and preview tabs
 - Subject field
-- Selectable Simple, Announcement, and Church Newsletter layouts that wrap the
+- Selectable Simple, Announcement, and other Newsletter layouts that wrap the
   message body
 - Admin-only tools to add, edit, and delete templates, including built-in ones
 - Group selection with recipient matching across every selected group
