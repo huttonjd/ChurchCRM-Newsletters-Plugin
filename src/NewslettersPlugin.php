@@ -40,34 +40,55 @@ class NewslettersPlugin extends AbstractPlugin
 
     public function boot(): void
     {
-        HookManager::addFilter(Hooks::MENU_BUILDING, [$this, 'addNewslettersMenu'], 10);
+        HookManager::addFilter(Hooks::MENU_BUILDING, [$this, 'onMenuBuilding']);
     }
 
-    public function addNewslettersMenu(array $menus): array
+    public function onMenuBuilding(array $menus): array
     {
+        if (!$this->isEnabled()) {
+            return $menus;
+        }
+
         $currentUser = AuthenticationManager::getCurrentUser();
         if ($currentUser === null || !$currentUser->isEnabledSecurity('bEmailMailto')) {
             return $menus;
         }
 
-        $menu = new MenuItem(gettext('Newsletters'), '', true, 'fa-regular fa-newspaper');
-        $menu->addSubMenu(new MenuItem(
-            gettext('Send Newsletter'),
-            'plugins/newsletters/dashboard',
+        $newslettersMenu = new MenuItem(
+            gettext('Newsletters'),
+            '',
             true,
-            'fa-regular fa-file-lines'
-        ));
+            'fa-regular fa-newspaper'
+        );
+
+        $newslettersMenu->addSubMenu(
+            new MenuItem(
+                gettext('Send Newsletter'),
+                'plugins/newsletters/dashboard',
+                true,
+                'fa-regular fa-file-lines'
+            )
+        );
 
         if ($currentUser->isAdmin()) {
-            $menu->addSubMenu(new MenuItem(
-                gettext('Manage Email Templates'),
-                'plugins/newsletters/templates',
-                true,
-                'fa-regular fa-pen-to-square'
-            ));
+            $newslettersMenu->addSubMenu(
+                new MenuItem(
+                    gettext('Manage Templates'),
+                    'plugins/newsletters/templates',
+                    true,
+                    'fa-regular fa-pen-to-square'
+                )
+            );
         }
 
-        $menus['Newsletters'] = $menu;
+        foreach ($menus as $menuKey => $menu) {
+            if (strcasecmp((string) $menuKey, 'Email') === 0
+                || strcasecmp((string) $menuKey, 'Communication') === 0
+            ) {
+                $menu->addSubMenu($newslettersMenu);
+                break;
+            }
+        }
 
         return $menus;
     }
