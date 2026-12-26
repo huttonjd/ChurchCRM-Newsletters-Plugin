@@ -65,7 +65,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 <button class="step-item-button nav-link active" id="newsletter-compose-tab" data-bs-toggle="tab"
                         data-bs-target="#newsletter-compose-pane" type="button" role="tab"
                         aria-controls="newsletter-compose-pane" aria-selected="true">
-                    <?= htmlspecialchars(gettext('Compose newsletter'), ENT_QUOTES, 'UTF-8') ?>
+                    <?= htmlspecialchars(gettext('Compose'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </li>
             <li class="step-item" role="presentation">

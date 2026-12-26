@@ -10,22 +10,7 @@
     "dependencies": [],
     "routesFile": "routes/routes.php",
     "settings": [],
-    "menuItems": [
-        {
-            "parent": "email",
-            "label": "Newsletters",
-            "url": "/plugins/newsletters/dashboard",
-            "icon": "fa-regular fa-newspaper",
-            "permission": "bEmailMailto"
-        },
-        {
-            "parent": "email",
-            "label": "Manage Email Templates",
-            "url": "/plugins/newsletters/templates",
-            "icon": "fa-regular fa-pen-to-square",
-            "permission": "bAdmin"
-        }
-    ],
-    "hooks": [],
+    "menuItems": [],
+    "hooks": ["menu.building"],
     "hasTest": false
 }
