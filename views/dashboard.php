@@ -186,15 +186,13 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                         <iframe id="newsletter-send-preview" class="w-100 border rounded" height="480" width="800"
                                 title="<?= htmlspecialchars(gettext('Read-only newsletter preview'), ENT_QUOTES, 'UTF-8') ?>" sandbox=""></iframe>
 
-                        <div class="mt-3">
-                            <button class="btn btn-primary" id="newsletter-send" type="button" disabled>
-                                <?= htmlspecialchars(gettext('Queue newsletter'), ENT_QUOTES, 'UTF-8') ?>
-                            </button>
-                        </div>
                         <div class="mt-4 d-flex justify-content-between">
                             <button class="btn btn-outline-secondary newsletter-step-nav" type="button"
                                     data-newsletter-tab="#newsletter-compose-tab">
                                 <?= htmlspecialchars(gettext('Previous'), ENT_QUOTES, 'UTF-8') ?>
+                            </button>
+                            <button class="btn btn-primary" id="newsletter-send" type="button" disabled>
+                                <?= htmlspecialchars(gettext('Send'), ENT_QUOTES, 'UTF-8') ?><i class="fa-regular fa-paper-plane" ></i>
                             </button>
                         </div>
                     </div>
