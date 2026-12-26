@@ -105,7 +105,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                                 <?= htmlspecialchars(gettext('Subject'), ENT_QUOTES, 'UTF-8') ?>
                             </label>
                             <input class="form-control" id="newsletter-subject" type="text" maxlength="255" required>
-                            <div class="form-hint text-danger">
+                            <div class="form-hint">
                                 <?= htmlspecialchars(gettext('Subject is required.'), ENT_QUOTES, 'UTF-8') ?>
                             </div>
                         </div>
