@@ -90,7 +90,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                                 <?php foreach ($templates as $template) : ?>
                                     <option value="<?= htmlspecialchars($template['id'], ENT_QUOTES, 'UTF-8') ?>"
                                             data-description="<?= htmlspecialchars($template['description'], ENT_QUOTES, 'UTF-8') ?>"
-                                        <?= $template['id'] === 'jicnewsletter' ? 'selected' : '' ?>>
+                                        <?= $template['id'] === 'newsletter' ? 'selected' : '' ?>>
                                         <?= htmlspecialchars($template['name'], ENT_QUOTES, 'UTF-8') ?>
                                     </option>
                                 <?php endforeach; ?>
