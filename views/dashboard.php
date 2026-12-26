@@ -339,7 +339,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
                 frame.srcdoc = data.previewHtml;
             });
             previewSummaries.forEach((summary) => {
-                summary.textContent = `${recipientCount} eligible recipient(s) will receive this sanitized preview.`;
+                summary.textContent = `${recipientCount} eligible recipient(s) will receive this preview.`;
             });
             audienceText.textContent = `${recipientCount} eligible recipient(s).`;
             audienceText.classList.remove("text-danger");
@@ -382,6 +382,7 @@ require SystemURLs::getDocumentRoot() . '/Include/Header.php';
     templateInput.addEventListener("change", () => {
         invalidatePreview();
         templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
+        loadPreview();
     });
     templateDescription.textContent = templateInput.selectedOptions[0]?.dataset.description || "";
 
